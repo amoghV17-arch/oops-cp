@@ -163,53 +163,69 @@
 - **Decisions:**
   - Embedded sample of California Housing dataset directly in repository to support offline viva demonstrations.
 
+### M9: Catch2 Test Suite and Final Verification
+- **Status:** Done
+- **What was built:**
+  - Integrated Catch2 v3.5.2 single-header test framework (`tests/catch_amalgamated.hpp` and `tests/catch_amalgamated.cpp`) along with v3 adapter headers `tests/catch2/catch_test_macros.hpp` and `tests/catch2/catch_approx.hpp`.
+  - Configured `predictlib_tests` target and `add_test(NAME AllTests COMMAND predictlib_tests)` with `WORKING_DIRECTORY` set to project root in `CMakeLists.txt`.
+  - Implemented complete unit test suite across 7 files covering every single deferred test specification from M1 through M8:
+    1. `tests/test_matrix.cpp`: 2x2 and 3x3 matrix inversion validated against hand-calculated inverse matrices, singular matrix detection throwing `MatrixException`, matrix dimension mismatch exception handling for addition, subtraction, multiplication, and inversion, explicit copy constructor deep-copy verification ensuring mutations on copies do not mutate original matrix data.
+    2. `tests/test_regressors.cpp`: `SimpleLinearRegressor` exact recovery of $y = 2x + 1$ ($m = 2.0, c = 1.0$), `MultipleLinearRegressor` exact recovery of known weights for 3 features, singular $X^T X$ matrix detection throwing `MatrixException`, runtime polymorphism testing by holding both concrete regressors behind `Regressor*` base pointers and invoking virtual `fit` and `predict`.
+    3. `tests/test_metrics.cpp`: Mean Absolute Error (MAE), Mean Squared Error (MSE), Root Mean Squared Error (RMSE), and $R^2$ score verified against hand-calculated 4-point reference values ($MAE = 0.5$, $MSE = 0.375$, $RMSE = 0.612372$, $R^2 = 0.7$), zero-variance target returns `std::isnan(r2) == true`.
+    4. `tests/test_dataset.cpp`: UTF-8 BOM stripping, CRLF line endings, semicolon and tab delimiter auto-detection, quoted commas and escaped quotes (`""`), ragged row line reporting throwing `DataException`, duplicate header auto-renaming (`col_2`) with warnings, text columns skipped with explanation, constant column rejection, non-numeric target rejection, missing target rows dropped, `drop` vs `mean` imputation row count verification and confirmation that filled values equal training mean with zero test-set leakage, deterministic train/test splitting with identical vs different seeds, dataset size threshold (< 10 usable rows throws `DataException`).
+    5. `tests/test_session.cpp`: Full end-to-end pipeline execution with `sample_data/salary.csv` and `sample_data/housing_small.csv`, prediction before training throws `ModelException`, model comparison on identical split, dictionary/map feature prediction.
+    6. `tests/test_modelio.cpp`: File format and model name validation (rejection of directory traversal `../evil`, invalid characters, empty names), save and load round-trip preserving 17-digit precision floats, damaged file detection throwing `ModelException`.
+    7. `tests/test_api.cpp`: Pure handler unit tests for all REST endpoints without network sockets: health check, file upload, preview, columns schema inspection, variable selection, model training, analytical results retrieval, prediction, model comparison, model saving and loading; HTTP error mapping: 409 for invalid state transitions (train/predict before dataset upload), 400 for malformed JSON or missing fields, 400 for unknown columns, 422 `SINGULAR_MATRIX` for collinear inputs, 400 for directory traversal in model name, 400 for non-numeric/missing prediction values.
+- **How it was checked:**
+  - Code compiled cleanly under GCC 15.2.0 with `-Wall -Wextra` with zero compiler warnings.
+  - Executed `./build/predictlib_tests.exe`: All 29 test cases and 136 assertions passed with 0 failures.
+  - Executed `ctest --test-dir build --output-on-failure`: 100% test pass rate.
+  - Live server end-to-end verification via curl confirmed complete end-to-end workflow on `salary.csv` and `housing_small.csv`.
+- **Not verified:** Live interactive visual rendering in a graphical browser window (headless development environment).
+- **Decisions:**
+  - Suppressed compiler warnings on the third-party amalgamated Catch2 file (`-w`) while keeping strict `-Wall -Wextra` on all our own test files and core library code.
+  - Hand-calculated expected values were strictly derived for matrix inversions, regression equations, and metric assertions.
+
 ---
 
-## Deferred Tests (to be implemented and verified in M9)
-
-### M1 Deferred Tests (`tests/test_matrix.cpp`, `tests/test_regressors.cpp`, `tests/test_metrics.cpp`)
-- 2x2 and 3x3 inverse against hand-calculated values.
-- Singular matrix throws `MatrixException`.
-- Bad dimensions throw `MatrixException` on operations (+, -, *, inverse).
-- Copy constructor really copies (modifying copy leaves original intact).
-- `SimpleLinearRegressor`: y = 2x + 1 recovered exactly.
-- `MultipleLinearRegressor`: 3-feature example with known weights recovered.
-- Singular XtX throws `MatrixException`.
-- Metrics (MAE, MSE, RMSE, R²) on a 4-point example worked out by hand.
-- Zero-variance target gives NaN for R².
-- Runtime polymorphism test: holding both regressors behind `Regressor*` and calling `fit` / `predict`.
-
-### M2 Deferred Tests (`tests/test_dataset.cpp`)
-- BOM handling.
-- CRLF line endings.
-- Semicolon-delimited file.
-- Tab-delimited file.
-- Quoted commas and escaped quotes (`""`).
-- Ragged row throws `DataException` with line number.
-- Duplicate header names get `_2` suffix and warning.
-- Text column skipped with reason.
-- Constant column rejected.
-- Non-numeric target rejected.
-- Missing target rows dropped.
-- `drop` versus `mean` row counts verification.
-- Filled value equals training mean (no leakage from test set).
-- Same seed gives identical split; different seed gives different split.
-- Fewer than 10 usable rows throws `DataException`.
-
-### M3 Deferred Tests (`tests/test_session.cpp`, `tests/test_modelio.cpp`)
-- Full flow through `Session` with sample files (`salary.csv`, `housing_small.csv`).
-- Results match M1 baseline values.
-- Predictions after save and load round-trip are identical.
-- Loading a damaged file throws `ModelException`.
-- Bad model name (e.g. `../x`, invalid characters) is rejected with `ModelException`.
-- Predicting before training throws `ModelException`.
-
-### M4 Deferred Tests (`tests/test_api.cpp`)
-- Pure handlers called directly (no sockets needed): each endpoint success path.
-- 409 status code before upload and before training.
-- 400 for malformed JSON or missing required fields.
-- 400 for unknown column.
-- 422 for dataset with collinear/identical feature columns (`SINGULAR_MATRIX`).
-- 400 for path traversal or invalid model name (`../evil`).
-- Prediction with missing feature, text value, or NaN rejected.
-- Save then load then predict round-trip returns identical answer.
+## Completed Deferred Tests Verification
+All deferred tests listed below have been implemented in `tests/` and pass with 100% assertion success:
+- [x] M1: 2x2 and 3x3 inverse against hand-calculated values.
+- [x] M1: Singular matrix throws `MatrixException`.
+- [x] M1: Bad dimensions throw `MatrixException` on operations (+, -, *, inverse).
+- [x] M1: Copy constructor really copies (modifying copy leaves original intact).
+- [x] M1: `SimpleLinearRegressor`: y = 2x + 1 recovered exactly.
+- [x] M1: `MultipleLinearRegressor`: 3-feature example with known weights recovered.
+- [x] M1: Singular XtX throws `MatrixException`.
+- [x] M1: Metrics (MAE, MSE, RMSE, R²) on a 4-point example worked out by hand.
+- [x] M1: Zero-variance target gives NaN for R².
+- [x] M1: Runtime polymorphism test: holding both regressors behind `Regressor*` and calling `fit` / `predict`.
+- [x] M2: BOM handling.
+- [x] M2: CRLF line endings.
+- [x] M2: Semicolon-delimited file.
+- [x] M2: Tab-delimited file.
+- [x] M2: Quoted commas and escaped quotes (`""`).
+- [x] M2: Ragged row throws `DataException` with line number.
+- [x] M2: Duplicate header names get `_2` suffix and warning.
+- [x] M2: Text column skipped with reason.
+- [x] M2: Constant column rejected.
+- [x] M2: Non-numeric target rejected.
+- [x] M2: Missing target rows dropped.
+- [x] M2: `drop` versus `mean` row counts verification.
+- [x] M2: Filled value equals training mean (no leakage from test set).
+- [x] M2: Same seed gives identical split; different seed gives different split.
+- [x] M2: Fewer than 10 usable rows throws `DataException`.
+- [x] M3: Full flow through `Session` with sample files (`salary.csv`, `housing_small.csv`).
+- [x] M3: Results match M1 baseline values.
+- [x] M3: Predictions after save and load round-trip are identical.
+- [x] M3: Loading a damaged file throws `ModelException`.
+- [x] M3: Bad model name (e.g. `../x`, invalid characters) is rejected with `ModelException`.
+- [x] M3: Predicting before training throws `ModelException`.
+- [x] M4: Pure handlers called directly (no sockets needed): each endpoint success path.
+- [x] M4: 409 status code before upload and before training.
+- [x] M4: 400 for malformed JSON or missing required fields.
+- [x] M4: 400 for unknown column.
+- [x] M4: 422 for dataset with collinear/identical feature columns (`SINGULAR_MATRIX`).
+- [x] M4: 400 for path traversal or invalid model name (`../evil`).
+- [x] M4: Prediction with missing feature, text value, or NaN rejected.
+- [x] M4: Save then load then predict round-trip returns identical answer.

@@ -13,6 +13,9 @@ public:
     // OOP: Parameterized Constructor
     MultipleLinearRegressor(const vector<string>& features, const string& target);
 
+    // OOP: Function Overloading - unhide base class vector overload
+    using Regressor::predict;
+
     // OOP: Runtime Polymorphism - Overriding pure virtual fit()
     void fit(const Matrix<double>& X, const Matrix<double>& y) override;
 

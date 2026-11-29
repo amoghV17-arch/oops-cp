@@ -38,3 +38,31 @@ target_link_libraries(predictlib PRIVATE predictlib_core)
 if(MINGW)
     target_link_options(predictlib PRIVATE -static -static-libgcc -static-libstdc++)
 endif()
+
+# Tests Target (Milestone 9)
+enable_testing()
+
+set(TEST_SOURCES
+    tests/catch_amalgamated.cpp
+    tests/test_matrix.cpp
+    tests/test_regressors.cpp
+    tests/test_metrics.cpp
+    tests/test_dataset.cpp
+    tests/test_session.cpp
+    tests/test_modelio.cpp
+    tests/test_api.cpp
+)
+
+add_executable(predictlib_tests ${TEST_SOURCES})
+target_include_directories(predictlib_tests PRIVATE tests)
+target_link_libraries(predictlib_tests PRIVATE predictlib_core)
+
+# Disable warnings on amalgamated third-party catch file
+set_source_files_properties(tests/catch_amalgamated.cpp PROPERTIES COMPILE_OPTIONS "-w")
+
+if(MINGW)
+    target_link_options(predictlib_tests PRIVATE -static -static-libgcc -static-libstdc++)
+endif()
+
+add_test(NAME AllTests COMMAND predictlib_tests)
+set_tests_properties(AllTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
