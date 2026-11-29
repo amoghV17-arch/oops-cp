@@ -74,6 +74,27 @@
   - Standardized coefficients computed using training standard deviation of target and individual features.
   - Residual histogram generated into 10 discrete intervals covering the minimum to maximum residual range.
 
+### M4: HTTP API
+- **Status:** Done
+- **What was built:**
+  - Third-party libraries downloaded: `third_party/httplib.h` (v0.18.3) and `third_party/json.hpp` (v3.11.3) with original license headers. Downloaded `frontend/vendor/chart.umd.min.js` (Chart.js 4.4.7).
+  - `src/api/ApiServer.hpp` & `src/api/ApiServer.cpp`: Pure handler functions for all API endpoints (`/api/health`, `/api/dataset/upload`, `/api/dataset/preview`, `/api/dataset/columns`, `/api/dataset/select`, `/api/model/train`, `/api/model/results`, `/api/model/predict`, `/api/model/compare`, `/api/model/list`, `/api/model/save`, `/api/model/load`).
+  - Thread-safety via `std::mutex` around every Session interaction.
+  - 20 MB upload size limit check (HTTP 413).
+  - JSON serialization of floating-point values converting `NaN` and `Inf` to `null` (`safeJsonNumber`).
+  - Exception translation mapping: `MatrixException` -> 422 with `SINGULAR_MATRIX`, `DataException` -> 400 or 422, `ModelException` -> 400, 404, or 409, unexpected errors -> 500.
+  - Static file hosting mounting `./frontend` at `/`.
+  - Host binding to `127.0.0.1` printing server URL upon starting.
+  - `scripts/smoke_test.sh`: Automated bash smoke test executing upload, select, train, and predict curl requests.
+- **How it was checked:**
+  - Full project built cleanly with 0 warnings under `-Wall -Wextra` (with static MinGW runtime linkage).
+  - Executed pure handler verification binary testing health, upload, column selection, training, prediction, error handling, bad JSON, missing fields, and path traversal rejection (`../evil`).
+  - Executed `scripts/smoke_test.sh` against live running `predictlib --serve 8085` server: health, upload, select, train, and predict all succeeded with HTTP 200 and verified payloads.
+- **Not verified:** None.
+- **Decisions:**
+  - Placed `<httplib.h>` before any Windows headers/usings to eliminate MinGW `std::byte` ambiguity with Windows RPC typedefs.
+  - Added `-static -static-libgcc -static-libstdc++` to CMake MinGW build options ensuring standalone execution.
+
 ---
 
 ## Deferred Tests (to be implemented and verified in M9)

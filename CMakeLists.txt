@@ -24,6 +24,7 @@ set(CORE_SOURCES
     src/persistence/ModelIO.cpp
     src/session/Session.cpp
     src/cli/CliApp.cpp
+    src/api/ApiServer.cpp
 )
 
 add_library(predictlib_core STATIC ${CORE_SOURCES})
@@ -34,3 +35,6 @@ endif()
 
 add_executable(predictlib src/main.cpp)
 target_link_libraries(predictlib PRIVATE predictlib_core)
+if(MINGW)
+    target_link_options(predictlib PRIVATE -static -static-libgcc -static-libstdc++)
+endif()

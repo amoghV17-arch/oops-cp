@@ -1,12 +1,15 @@
 #include <iostream>
 #include <string>
 #include "cli/CliApp.hpp"
+#include "api/ApiServer.hpp"
 
 using namespace std;
 
 int main(int argc, char* argv[])
 {
     bool runCli = false;
+    int port = 8080;
+
     for (int i = 1; i < argc; ++i)
     {
         string arg = argv[i];
@@ -14,6 +17,21 @@ int main(int argc, char* argv[])
         {
             runCli = true;
             break;
+        }
+        else if (arg == "--serve")
+        {
+            if (i + 1 < argc && argv[i + 1][0] != '-')
+            {
+                try
+                {
+                    port = stoi(argv[i + 1]);
+                    i++;
+                }
+                catch (...)
+                {
+                    cerr << "Invalid port number. Using default 8080." << endl;
+                }
+            }
         }
     }
 
@@ -24,9 +42,7 @@ int main(int argc, char* argv[])
         return 0;
     }
 
-    cout << "PredictLib C++17 Regression Engine\n";
-    cout << "Usage:\n";
-    cout << "  predictlib --cli           Run interactive terminal CLI\n";
-    cout << "  predictlib --serve [port]  Start HTTP web server\n";
+    ApiServer server;
+    server.start("127.0.0.1", port);
     return 0;
 }
