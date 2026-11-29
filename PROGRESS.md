@@ -42,6 +42,22 @@
   - Used 2D vector representation for `Matrix<T>` allowing O(1) row swaps during partial pivoting.
   - Handled singular matrix detection with relative pivot threshold against maximum initial entry.
 
+### M2: Dataset Module
+- **Status:** Done
+- **What was built:**
+  - `src/data/Dataset.hpp` & `src/data/Dataset.cpp`: CSV parsing engine with BOM stripping, delimiter auto-detection (`,`, `;`, `\t`), multi-line and quoted string handling, escaped quote unescaping (`""`), ragged row validation with line numbers, header sanitization (empty names given `column_N`, duplicates given `_2` suffix with warnings).
+  - Column analysis: automatic typing (`numeric`, `constant`, `empty`, `text`), missing value detection across multiple standard markers (`NA`, `N/A`, `NaN`, `null`, `?`, blank), column summary statistics (min, max, mean, missing count).
+  - Column selection with rejection reasons for non-numeric, constant, or duplicate target features.
+  - Shuffled train/test splitting using `std::mt19937` with seed, minimum data validation (10 usable rows, >= 2 test rows, train > features + 1), and missing data policies (`drop` vs `mean` imputation strictly using training row statistics without leakage).
+  - Overloaded `columnIndex` method for `string` and `int`.
+  - Sample datasets: `sample_data/salary.csv`, `sample_data/housing_small.csv`, `sample_data/messy_test.csv`.
+- **How it was checked:**
+  - Full project compiled with zero warnings under `-Wall -Wextra`.
+  - Verification test binary executed: validated `salary.csv` loading, column typing, splitting, regression fitting, and test R² score (> 0.97). Validated `messy_test.csv` handling of duplicate header (`feature_2`), type detection, invalid column skipping, and training-mean missing value imputation.
+- **Not verified:** None.
+- **Decisions:**
+  - Missing value imputation in `mean` policy strictly computes means from training rows and applies them to missing entries in both train and test sets, preventing data leakage.
+
 ---
 
 ## Deferred Tests (to be implemented and verified in M9)

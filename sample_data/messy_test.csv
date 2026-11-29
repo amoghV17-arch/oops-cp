@@ -1,0 +1,17 @@
+id,feature,feature,location,constant_col,target
+1,10.5,1.0,"City, Downtown",1,100
+2,11.2,2.0,"Suburbs",1,115
+3,NA,1.5,"City, Downtown",1,105
+4,12.0,?,Suburbs,1,125
+5,13.5,2.5,"Rural",1,130
+6,14.1,3.0,"City, West",1,145
+7,15.0,null,"Suburbs",1,150
+8,16.2,3.2,"City, East",1,160
+9,?,4.0,"Rural",1,170
+10,18.5,4.5,"City, Downtown",1,185
+11,19.0,4.8,"Suburbs",1,195
+12,20.1,5.0,"City, West",1,205
+13,21.5,5.2,"Rural",1,215
+14,22.0,NaN,"Suburbs",1,225
+15,23.4,6.0,"City, Downtown",1,240
+16,24.0,6.1,"City, East",1,250

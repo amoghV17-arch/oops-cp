@@ -20,6 +20,7 @@ set(CORE_SOURCES
     src/regressors/SimpleLinearRegressor.cpp
     src/regressors/MultipleLinearRegressor.cpp
     src/metrics/Metrics.cpp
+    src/data/Dataset.cpp
 )
 
 add_library(predictlib_core STATIC ${CORE_SOURCES})
