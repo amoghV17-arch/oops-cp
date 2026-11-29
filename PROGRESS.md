@@ -150,6 +150,19 @@
 - **Decisions:**
   - Loaded models retain saved evaluation metrics and allow prediction, while charting tabs display instructions directing the user to train a live model with data points for scatter diagnostics.
 
+### M8: Integration, Polish and Documentation
+- **Status:** Done
+- **What was built:**
+  - Integrated California Housing benchmark dataset (`sample_data/california_housing.csv`) with text columns (`ocean_proximity`) and missing values (`total_bedrooms`) for viva rehearsal.
+  - Comprehensive edge-case handling tested: empty file upload rejection, header-only datasets, collinear feature matrix detection with HTTP 422 `SINGULAR_MATRIX`, path traversal protection (`../evil`), pre-upload state enforcement (HTTP 409).
+  - Authored comprehensive project documentation in `README.md` including architecture diagram, build & run instructions for both web and CLI, academic OOP concept mapping table, API contract reference table, and known limitations viva notes.
+- **How it was checked:**
+  - Live server edge-case verification: verified 400 for empty files, 422 `SINGULAR_MATRIX` for collinear matrices.
+  - Tested `california_housing.csv` through upload, variable selection, and Multiple regression training.
+- **Not verified:** None.
+- **Decisions:**
+  - Embedded sample of California Housing dataset directly in repository to support offline viva demonstrations.
+
 ---
 
 ## Deferred Tests (to be implemented and verified in M9)
