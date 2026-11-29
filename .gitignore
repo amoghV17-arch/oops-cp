@@ -1,0 +1,10 @@
+build/
+bin/
+*.exe
+*.o
+*.a
+models/*.model
+!models/.gitkeep
+scratch/
+.vscode/
+.idea/

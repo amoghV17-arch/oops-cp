@@ -1,0 +1,230 @@
+A. Classes and Objects
+#include<iostream>
+#include<string>
+using namespace std;
+
+class Student
+{
+    private:
+        int roll_no;
+        string name;
+
+    public:
+        void getData()
+        {
+            cout << "Enter Roll No: ";
+            cin >> roll_no;
+
+            cout << "Enter Name: ";
+            cin >> name;
+        }
+
+        void display()
+        {
+            cout << "\nRoll No: " << roll_no;
+            cout << "\nName: " << name;
+        }
+};
+
+int main()
+{
+    Student s1;
+
+    s1.getData();
+    s1.display();
+
+    return 0;
+}
+
+B) Encapsulation and Data Hiding
+class Bank
+{
+    private:
+        int balance;
+
+    public:
+        void setBalance(int b)
+        {
+            balance = b;
+        }
+
+        void display()
+        {
+            cout << "Balance: " << balance;
+        }
+};
+
+C. Constructors
+class Student
+{
+    private:
+        int roll_no;
+
+    public:
+
+        // Default Constructor
+        Student()
+        {
+            roll_no = 0;
+        }
+
+        // Parameterized Constructor
+        Student(int r)
+        {
+            roll_no = r;
+        }
+
+        // Copy Constructor
+        Student(const Student &s)
+        {
+            roll_no = s.roll_no;
+        }
+
+        void display()
+        {
+            cout << roll_no;
+        }
+};
+
+int main()
+{
+    Student s1;
+    Student s2(10);
+    Student s3(s2);
+
+    s1.display();
+    s2.display();
+    s3.display();
+
+    return 0;
+}
+
+E. Inheritance
+class Base
+{
+    public:
+        void display()
+        {
+            cout << "Base Class";
+        }
+};
+
+class Derived : public Base
+{
+    public:
+        void show()
+        {
+            cout << "\nDerived Class";
+        }
+};
+
+int main()
+{
+    Derived d1;
+
+    d1.display();
+    d1.show();
+
+    return 0;
+}
+
+EXCEPTION HANDLING
+#include<iostream>
+using namespace std;
+
+int main()
+{
+    int a, b;
+
+    cout << "Enter two numbers: ";
+    cin >> a >> b;
+
+    try
+    {
+        if(b == 0)
+        {
+            throw b;
+        }
+
+        cout << "Division: " << a / b;
+    }
+
+    catch(int x)
+    {
+        cout << "Error: Division by zero";
+    }
+
+    return 0;
+}
+
+FILE HANDLING
+#include<iostream>
+#include<fstream>
+using namespace std;
+
+int main()
+{
+    ofstream fout;
+
+    fout.open("student.txt");
+
+    fout << "Amogh";
+    fout << "\n100";
+
+    fout.close();
+
+    ifstream fin;
+
+    fin.open("student.txt");
+
+    string name;
+    int roll_no;
+
+    fin >> name;
+    fin >> roll_no;
+
+    cout << name;
+    cout << "\n" << roll_no;
+
+    fin.close();
+
+    return 0;
+}
+
+TEMPLATES
+#include<iostream>
+using namespace std;
+
+template <class T>
+void display(T a)
+{
+    cout << a;
+}
+
+int main()
+{
+    display(10);
+    display(5.5);
+    display('A');
+
+    return 0;
+}
+
+template <class T>
+class ClassName
+{
+    private:
+        T variable;
+
+    public:
+        void getData()
+        {
+            cin >> variable;
+        }
+
+        void display()
+        {
+            cout << variable;
+        }
+};
+
