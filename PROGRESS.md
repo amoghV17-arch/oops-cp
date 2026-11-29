@@ -95,6 +95,21 @@
   - Placed `<httplib.h>` before any Windows headers/usings to eliminate MinGW `std::byte` ambiguity with Windows RPC typedefs.
   - Added `-static -static-libgcc -static-libstdc++` to CMake MinGW build options ensuring standalone execution.
 
+### M5: Frontend Foundation and Dataset Explorer
+- **Status:** Done
+- **What was built:**
+  - `frontend/index.html`: Responsive single-page layout with collapsible sidebar (Overview, Dataset, Training, Analytics, Prediction, Compare, Models), top bar with status chips (Dataset, Model) and theme toggle button, global alert container, empty states across all pages.
+  - `frontend/css/style.css`: Clean CSS using custom properties (CSS variables) for light and dark themes with smooth transitions, responsive grid layouts, badges (`numeric`, `text`, `constant`, `empty`), cards, dropzones, and tables. Theme saved in `localStorage` inside `try/catch`.
+  - `frontend/js/api.js`: Unified fetch client wrapper handling errors and surfacing backend exception messages.
+  - `frontend/js/dataset.js`: File drag-and-drop and file input via `FileReader`, dataset metadata summary, schema inspection table with summary statistics (min, max, mean, missing counts), target dropdown (numeric columns only), feature checklist with enable/disable reasons (text, constant, target), column selection handler.
+  - `frontend/js/app.js`: Main UI router and event coordinator.
+- **How it was checked:**
+  - All 8 frontend ES module JavaScript files checked with `node --check` with 0 errors.
+  - Live server HTTP check verified `index.html`, `style.css`, and `app.js` are served with HTTP 200 OK.
+- **Not verified:** Visual aesthetic rendering in live graphical browser window (running in headless environment).
+- **Decisions:**
+  - Used ES modules (`type="module"`) with native browser imports, eliminating any frontend build tools or bundlers.
+
 ---
 
 ## Deferred Tests (to be implemented and verified in M9)
