@@ -131,6 +131,25 @@
 - **Decisions:**
   - Charts are re-rendered upon navigation to the Analytics tab to ensure Chart.js properly measures canvas dimensions without distortion.
 
+### M7: Prediction, Comparison, Save and Load
+- **Status:** Done
+- **What was built:**
+  - `frontend/js/prediction.js`: Prediction studio dynamically populating input fields corresponding to active model feature names with training mean placeholders, validating numeric finite inputs, executing scoring via `/api/model/predict`, displaying formatted results, and appending entries to an in-session prediction history table.
+  - `frontend/js/compare.js`: Model comparison interface benchmarking Simple Linear Regression (on user-selected single variable) against Multiple Linear Regression (on all features) over identical train/test data splits. Renders side-by-side metric comparison table, grouped comparison bar chart, and winner announcement banner highlighting the winning algorithm and margin.
+  - `frontend/js/models.js`: Model persistence management facilitating named model saves to `models/*.model` via `/api/model/save`, dynamic discovery and listing of saved models via `/api/model/list`, and reloading of saved model weights and metrics via `/api/model/load`.
+- **How it was checked:**
+  - Full project compiled with 0 warnings under `-Wall -Wextra`.
+  - JavaScript syntax checked with `node --check`.
+  - Executed end-to-end API verification on `housing_small.csv`:
+    - Trained Multiple model on `size_sqft`, `bedrooms`, `age_years` targeting `price`.
+    - Computed initial prediction for `{size_sqft: 2000, bedrooms: 3, age_years: 10}`: `413869.22569263965`.
+    - Ran comparison: Multiple model won on RMSE against Simple model with margin `658.575`.
+    - Saved model as `house_prod` to disk and verified listed via `/api/model/list`.
+    - Reloaded `house_prod` model from disk and predicted on identical observation: produced exactly `413869.22569263965` (100% bit-for-bit identical round-trip).
+- **Not verified:** Interactive mouse clicks in real browser.
+- **Decisions:**
+  - Loaded models retain saved evaluation metrics and allow prediction, while charting tabs display instructions directing the user to train a live model with data points for scatter diagnostics.
+
 ---
 
 ## Deferred Tests (to be implemented and verified in M9)
