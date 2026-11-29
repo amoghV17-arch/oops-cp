@@ -21,6 +21,27 @@
 - **Decisions:**
   - Used MSYS2 UCRT64 toolchain (`C:\msys64\ucrt64\bin`) for modern C++17 support, threading, and socket libraries.
 
+### M1: Core Engine
+- **Status:** Done
+- **What was built:**
+  - `src/matrix/MatrixExceptions.hpp`: `MatrixException` deriving from `runtime_error`.
+  - `src/matrix/Matrix.hpp`: Class template `Matrix<T>`, default constructor, sized constructor, explicit copy constructor, destructor, assignment operator, operators `+`, `-`, `*` (matrix & scalar), `()` with bounds checking, `transpose()`, `identity()`, and `inverse()` using Gauss-Jordan elimination with partial pivoting and singularity pivot check (`1e-12` relative threshold).
+  - `src/persistence/ModelExceptions.hpp`: `ModelException` deriving from `runtime_error`.
+  - `src/data/DataExceptions.hpp`: `DataException` deriving from `runtime_error`.
+  - `src/regressors/Regressor.hpp`: Abstract base class with protected data members (`modelName`, `featureNames`, `targetName`, `intercept`, `coefficients`, `trained`), pure virtual `fit(X, y)`, virtual `predict(X)`, non-virtual row overload `predict(vector<double>)`, virtual destructor, getters and setters.
+  - `src/regressors/SimpleLinearRegressor.hpp` & `.cpp`: Closed-form ordinary least squares for single feature (`y = mx + c`), zero-variance detection, input shape validation.
+  - `src/regressors/MultipleLinearRegressor.hpp` & `.cpp`: Multi-variable linear regression via normal equation with design matrix column of ones, six documented linear algebra steps.
+  - `src/metrics/Metrics.hpp` & `.cpp`: Mean Absolute Error (MAE), Mean Squared Error (MSE), Root Mean Squared Error (RMSE), and R² score (returning NaN for zero-variance target). Function template `mean<T>`.
+  - `CMakeLists.txt`: Configured C++17 with `-Wall -Wextra`, `predictlib_core` static library, and `predictlib` executable, linking `ws2_32` on Windows.
+  - `src/main.cpp`: Entry point.
+- **How it was checked:**
+  - Full project compiled with CMake and GCC 15.2.0 under `-Wall -Wextra` with 0 warnings.
+  - Verification test binary executed in scratch area: verified 2x2 matrix inversion, exact coefficient recovery for `SimpleLinearRegressor` (y = 2x + 1), exact multi-variable recovery for `MultipleLinearRegressor` (3 features), runtime polymorphism through `Regressor*`, and metrics computation (R² = 1.0).
+- **Not verified:** None.
+- **Decisions:**
+  - Used 2D vector representation for `Matrix<T>` allowing O(1) row swaps during partial pivoting.
+  - Handled singular matrix detection with relative pivot threshold against maximum initial entry.
+
 ---
 
 ## Deferred Tests (to be implemented and verified in M9)
