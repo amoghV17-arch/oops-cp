@@ -5,6 +5,19 @@
 using namespace std;
 using json = nlohmann::json;
 
+// Helper to strip UTF-8 BOM from HTTP JSON payloads
+static inline string stripBom(const string& str)
+{
+    if (str.size() >= 3 &&
+        static_cast<unsigned char>(str[0]) == 0xEF &&
+        static_cast<unsigned char>(str[1]) == 0xBB &&
+        static_cast<unsigned char>(str[2]) == 0xBF)
+    {
+        return str.substr(3);
+    }
+    return str;
+}
+
 // Format Error JSON
 ApiResponse ApiServer::errorResponse(int status, const string& code, const string& message)
 {
@@ -57,27 +70,24 @@ ApiResponse ApiServer::handleDatasetUpload(const string& requestBody)
         return errorResponse(413, "PAYLOAD_TOO_LARGE", "Uploaded dataset exceeds 20 MB limit");
     }
 
-    json req;
     try
     {
-        req = json::parse(requestBody);
-    }
-    catch (...)
-    {
-        return errorResponse(400, "BAD_JSON", "Malformed JSON in request body");
-    }
+        string cleanBody = stripBom(requestBody);
+        json req = json::parse(cleanBody);
 
-    if (!req.contains("fileName") || !req.contains("content"))
-    {
-        return errorResponse(400, "MISSING_FIELD", "Required fields: 'fileName' and 'content'");
-    }
+        if (!req.contains("fileName") || !req.contains("content"))
+        {
+            return errorResponse(400, "MISSING_FIELD", "Required fields: 'fileName' and 'content'");
+        }
+        if (!req["fileName"].is_string() || !req["content"].is_string())
+        {
+            return errorResponse(400, "INVALID_TYPE", "Fields 'fileName' and 'content' must be strings");
+        }
 
-    string fileName = req["fileName"].get<string>();
-    string content = req["content"].get<string>();
+        string fileName = req["fileName"].get<string>();
+        string content = req["content"].get<string>();
 
-    lock_guard<mutex> lock(sessionMutex);
-    try
-    {
+        lock_guard<mutex> lock(sessionMutex);
         session.loadCsvText(fileName, content);
         const Dataset& ds = session.getDataset();
 
@@ -110,6 +120,10 @@ ApiResponse ApiServer::handleDatasetUpload(const string& requestBody)
         resp["preview"] = prevArr;
 
         return { 200, resp.dump() };
+    }
+    catch (const json::exception& e)
+    {
+        return errorResponse(400, "BAD_JSON", e.what());
     }
     catch (const DataException& e)
     {
@@ -177,7 +191,7 @@ ApiResponse ApiServer::handleDatasetSelect(const string& requestBody)
     json req;
     try
     {
-        req = json::parse(requestBody);
+        req = json::parse(stripBom(requestBody));
     }
     catch (...)
     {
@@ -234,7 +248,7 @@ ApiResponse ApiServer::handleModelTrain(const string& requestBody)
     json req;
     try
     {
-        req = json::parse(requestBody);
+        req = json::parse(stripBom(requestBody));
     }
     catch (...)
     {
@@ -431,7 +445,7 @@ ApiResponse ApiServer::handleModelPredict(const string& requestBody) const
     json req;
     try
     {
-        req = json::parse(requestBody);
+        req = json::parse(stripBom(requestBody));
     }
     catch (...)
     {
@@ -488,7 +502,7 @@ ApiResponse ApiServer::handleModelCompare(const string& requestBody)
     json req;
     try
     {
-        req = json::parse(requestBody);
+        req = json::parse(stripBom(requestBody));
     }
     catch (...)
     {
@@ -583,7 +597,7 @@ ApiResponse ApiServer::handleModelSave(const string& requestBody)
     json req;
     try
     {
-        req = json::parse(requestBody);
+        req = json::parse(stripBom(requestBody));
     }
     catch (...)
     {
@@ -626,7 +640,7 @@ ApiResponse ApiServer::handleModelLoad(const string& requestBody)
     json req;
     try
     {
-        req = json::parse(requestBody);
+        req = json::parse(stripBom(requestBody));
     }
     catch (...)
     {

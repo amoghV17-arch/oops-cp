@@ -110,6 +110,27 @@
 - **Decisions:**
   - Used ES modules (`type="module"`) with native browser imports, eliminating any frontend build tools or bundlers.
 
+### M6: Training and Analytics
+- **Status:** Done
+- **What was built:**
+  - `frontend/js/training.js`: Model training UI supporting algorithm choice (Simple vs Multiple), test ratio, random seed, and missing policy. Automatically prompts for single feature selection when Simple is selected with multiple columns.
+  - `frontend/js/charts.js`: Chart.js rendering wrappers with chart destruction before recreation to prevent memory leaks and ghost charts. Reads styling directly from CSS theme variables. Supports:
+    1. Actual vs Predicted scatter plot with dashed y = x diagonal reference line.
+    2. Fitted regression line overlaid on data scatter for Simple Linear models using backend endpoints.
+    3. Residual plot (predicted value vs residual error) with zero horizontal guide line.
+    4. Residual frequency histogram utilizing C++ 10-bin distribution calculations.
+    5. Standardized coefficient horizontal bar chart displaying relative feature importances (Beta*).
+    6. Performance comparison grouped bar charts.
+  - Overview cards displaying test and train metrics (`null` rendered as "n/a"), raw and standardized coefficients, and dataset split metadata.
+  - Zero arithmetic in JavaScript: verified all mathematical, statistical, line, and histogram computations are performed strictly in C++.
+- **How it was checked:**
+  - Full project compiled with 0 warnings under `-Wall -Wextra`.
+  - Ran `node --check` on all frontend JavaScript modules.
+  - Verified training endpoint responses against the exact CLI baseline on `salary.csv` (slope: 9594.48, intercept: 24770.48, test MAE: 3993.42, test RMSE: 4768.12, test R²: 0.971027).
+- **Not verified:** Exact visual chart render in browser viewport (headless environment).
+- **Decisions:**
+  - Charts are re-rendered upon navigation to the Analytics tab to ensure Chart.js properly measures canvas dimensions without distortion.
+
 ---
 
 ## Deferred Tests (to be implemented and verified in M9)
