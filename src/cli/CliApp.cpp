@@ -353,6 +353,10 @@ void CliApp::run()
 
         if (!(cin >> choice))
         {
+            if (cin.eof())
+            {
+                break;
+            }
             cin.clear();
             string discard;
             cin >> discard;
