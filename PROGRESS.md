@@ -58,6 +58,22 @@
 - **Decisions:**
   - Missing value imputation in `mean` policy strictly computes means from training rows and applies them to missing entries in both train and test sets, preventing data leakage.
 
+### M3: Session, Persistence & CLI
+- **Status:** Done
+- **What was built:**
+  - `src/persistence/ModelIO.hpp` & `src/persistence/ModelIO.cpp`: Plain text file persistence using `ofstream` and `ifstream` with 17-digit precision formatting (`setprecision(17)`). Strict validation of header signature (`PREDICTLIB_MODEL 1`), model type (`simple` or `multiple`), feature count, finite number checks, and model name sanitization (only alphanumeric, `_`, `-`, preventing directory traversal).
+  - `src/session/Session.hpp` & `src/session/Session.cpp`: Central business logic session orchestrating dataset management, train/test splitting, single-feature vs multi-feature matrix slicing, polymorphic model training (`std::unique_ptr<Regressor>`), standardized coefficient calculation, residual histogram computation (10 bins), scatter plot sampling (up to 2000 points), model comparison on identical row splits, single observation prediction, and save/load round-tripping.
+  - `src/cli/CliApp.hpp` & `src/cli/CliApp.cpp`: Full interactive terminal interface supporting dataset loading, column selection, model training, metric inspections, prediction, model comparison, model saving and loading.
+  - `src/main.cpp`: Entry point supporting `--cli` flag.
+- **How it was checked:**
+  - Full project built cleanly with 0 warnings under `-Wall -Wextra`.
+  - Executed CLI with piped inputs on `sample_data/salary.csv`: trained Simple Linear Regressor, validated metrics (R² ~ 0.971), predicted for 5.0 years experience (72742.9), saved model to `models/salary_test.model`.
+  - Executed CLI with piped inputs on `sample_data/housing_small.csv`: trained Multiple Linear Regressor, validated metrics (R² ~ 0.997), predicted house price (413869), compared Simple vs Multiple on identical split (Multiple won on RMSE), loaded saved `salary_test.model` and successfully predicted (72742.9).
+- **Not verified:** None.
+- **Decisions:**
+  - Standardized coefficients computed using training standard deviation of target and individual features.
+  - Residual histogram generated into 10 discrete intervals covering the minimum to maximum residual range.
+
 ---
 
 ## Deferred Tests (to be implemented and verified in M9)

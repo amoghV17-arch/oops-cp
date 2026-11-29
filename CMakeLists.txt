@@ -21,6 +21,9 @@ set(CORE_SOURCES
     src/regressors/MultipleLinearRegressor.cpp
     src/metrics/Metrics.cpp
     src/data/Dataset.cpp
+    src/persistence/ModelIO.cpp
+    src/session/Session.cpp
+    src/cli/CliApp.cpp
 )
 
 add_library(predictlib_core STATIC ${CORE_SOURCES})
