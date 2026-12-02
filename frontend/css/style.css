@@ -380,6 +380,13 @@ body.drag-over .hero { outline: 2px dashed var(--fit); outline-offset: 14px; bor
   .cols .hide-s { display: none; }
 }
 
+@media (max-width: 560px) {
+  .cols .pickcell { width: 44px; padding-right: 4px; }
+  .cols td, .cols th { padding-right: 8px; }
+  .range { min-width: 110px; gap: 6px; }
+  .range .rt { min-width: 36px; }
+}
+
 /* ---------- 16. Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; transition-duration: 0.001ms !important; transition-delay: 0ms !important; }
