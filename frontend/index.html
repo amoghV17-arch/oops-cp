@@ -13,6 +13,7 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="js/motion.js"></script>
   <script src="js/theme.js"></script>
+  <script src="js/ui.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -65,77 +66,33 @@
 
       <!-- Overview View -->
       <section id="view-overview" class="page view-section active">
-        <h1>Dashboard Overview</h1>
-        <p class="subtitle">Summary of dataset, active model, and evaluation metrics.</p>
-
-        <div id="overview-empty" class="card empty-state">
-          <h3>No Model Trained Yet</h3>
-          <p>Upload a dataset in the Dataset tab and train a regression model to view metrics.</p>
+        <div id="ov-empty" class="hero">
+          <div>
+            <h1 class="title">Fit a line to your data.</h1>
+            <p class="lede">Choose a CSV, pick the column to predict, and see exactly how wrong the model is.</p>
+            <div class="actions">
+              <button class="btn" type="button" data-act="choose">Choose a CSV file</button>
+              <button class="link-btn" type="button" data-act="sample">Try the sample housing data</button>
+            </div>
+            <p class="hint">Or drop a file anywhere on this page. Commas, semicolons and tabs all work.</p>
+          </div>
+          <svg id="heroSvg" viewBox="0 0 540 420" role="img" aria-label="Illustration: dots scattered around a fitted line, each joined to the line by a short coral error mark"></svg>
         </div>
 
-        <div id="overview-content" style="display: none;">
-          <div class="grid-4" style="margin-bottom: 24px;">
-            <div class="card" style="margin-bottom:0;">
-              <div style="font-size:0.8rem; color:var(--text-secondary); text-transform:uppercase;">Dataset</div>
-              <div id="ov-dataset-name" style="font-size:1.25rem; font-weight:700; margin-top:4px;">-</div>
-              <div id="ov-row-col" style="font-size:0.8rem; color:var(--text-secondary);">-</div>
-            </div>
-            <div class="card" style="margin-bottom:0;">
-              <div style="font-size:0.8rem; color:var(--text-secondary); text-transform:uppercase;">Model</div>
-              <div id="ov-model-type" style="font-size:1.25rem; font-weight:700; margin-top:4px;">-</div>
-              <div id="ov-features-count" style="font-size:0.8rem; color:var(--text-secondary);">-</div>
-            </div>
-            <div class="card" style="margin-bottom:0;">
-              <div style="font-size:0.8rem; color:var(--text-secondary); text-transform:uppercase;">Target</div>
-              <div id="ov-target-name" style="font-size:1.25rem; font-weight:700; margin-top:4px;">-</div>
-              <div id="ov-intercept" style="font-size:0.8rem; color:var(--text-secondary);">-</div>
-            </div>
-            <div class="card" style="margin-bottom:0;">
-              <div style="font-size:0.8rem; color:var(--text-secondary); text-transform:uppercase;">Split</div>
-              <div id="ov-split-info" style="font-size:1.25rem; font-weight:700; margin-top:4px;">-</div>
-              <div id="ov-impute-info" style="font-size:0.8rem; color:var(--text-secondary);">-</div>
-            </div>
-          </div>
+        <div id="ov-dataset-only" hidden>
+          <h1 class="title">Dataset ready.</h1>
+          <p class="lede" id="ovDsLine"></p>
+          <div class="actions" style="margin-top:28px"><a class="btn" href="#training" data-view="training" style="text-decoration:none">Set up a model</a></div>
+        </div>
 
-          <h2>Evaluation Metrics</h2>
-          <div class="grid-4" style="margin-bottom: 24px;">
-            <div class="metric-card">
-              <div class="metric-title">MAE (Mean Absolute Error)</div>
-              <div id="metric-mae" class="metric-val">-</div>
-              <div id="metric-mae-train" class="metric-train">Train: -</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-title">MSE (Mean Squared Error)</div>
-              <div id="metric-mse" class="metric-val">-</div>
-              <div id="metric-mse-train" class="metric-train">Train: -</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-title">RMSE (Root MSE)</div>
-              <div id="metric-rmse" class="metric-val">-</div>
-              <div id="metric-rmse-train" class="metric-train">Train: -</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-title">R² (Variance Explained)</div>
-              <div id="metric-r2" class="metric-val">-</div>
-              <div id="metric-r2-train" class="metric-train">Train: -</div>
-            </div>
-          </div>
-
-          <div class="card">
-            <h2>Learned Coefficients</h2>
-            <div class="table-responsive">
-              <table id="ov-coef-table">
-                <thead>
-                  <tr>
-                    <th>Feature</th>
-                    <th>Raw Coefficient</th>
-                    <th>Standardized Weight</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
+        <div id="ov-results" hidden>
+          <ul class="facts" id="ovFacts"></ul>
+          <p class="readout" id="readout"></p>
+          <p class="warn" id="weakFit" hidden></p>
+          <div class="sec"><h2>Scores</h2><p class="note">Test scores come from rows the model never trained on. A large gap to the train tick means it memorised instead of learning.</p>
+            <table class="ledger" id="ledger"></table></div>
+          <div class="sec"><h2>What the model learned</h2><p class="note">Bars show each column's pull on the answer after putting all columns on the same scale. The number on the right is the raw weight.</p>
+            <div class="coefs" id="coefsOverview"></div></div>
         </div>
       </section>
 

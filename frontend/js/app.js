@@ -1,6 +1,6 @@
 // PredictLib Main Application Orchestrator
 import { getHealth } from './api.js';
-import { initDatasetModule } from './dataset.js';
+import { initDatasetModule, uploadCsvContent } from './dataset.js';
 import { initTrainingModule, updateTrainingSelection } from './training.js';
 import {
   renderScatterChart,
@@ -15,6 +15,19 @@ import { initModelsModule, refreshModelsList } from './models.js';
 
 let latestTrainResult = null;
 let currentSelectionData = null;
+
+export const S = {
+  dataset: null,
+  selection: { target: null, features: [] },
+  form: { algo: 'multiple', feature: null, test: 20, seed: 42, miss: 'drop' },
+  trained: null,
+  compare: null,
+  predictions: [],
+  saved: [],
+  _lastAnswer: null,
+  _railInit: false,
+  _fresh: false,
+};
 
 const PAGES = ['overview', 'dataset', 'training', 'analytics', 'prediction', 'compare', 'models'];
 let activePage = 'overview';
@@ -72,10 +85,19 @@ export function navigateTo(targetView) {
     }
   });
 
+  if (targetView === 'overview' && window.PL && window.PL.ui) {
+    const fresh = S._fresh;
+    window.PL.ui.renderOverview(S, fresh);
+    S._fresh = false;
+  }
   if (targetView === 'analytics' && latestTrainResult) {
     renderAnalyticsCharts(latestTrainResult);
   }
-  layoutThread();
+  if (window.PL && window.PL.ui) {
+    window.PL.ui.renderRail(S, activePage);
+  } else {
+    layoutThread();
+  }
   window.scrollTo({ top: 0 });
 }
 
@@ -109,57 +131,15 @@ function initNavigation() {
   navigateTo(initial);
 }
 
-function updateOverview(result) {
-  const emptyBox = document.getElementById('overview-empty');
-  const contentBox = document.getElementById('overview-content');
-
-  if (!result) {
-    if (emptyBox) emptyBox.style.display = 'block';
-    if (contentBox) contentBox.style.display = 'none';
-    return;
-  }
-
-  if (emptyBox) emptyBox.style.display = 'none';
-  if (contentBox) contentBox.style.display = 'block';
-
-  // Metadata cards
-  document.getElementById('ov-dataset-name').textContent = result.fileName || 'Loaded Model';
-  document.getElementById('ov-row-col').textContent = `${result.rowsUsed} rows utilized`;
-  document.getElementById('ov-model-type').textContent = result.modelName;
-  document.getElementById('ov-features-count').textContent = `${result.features.length} feature(s)`;
-  document.getElementById('ov-target-name').textContent = result.target;
-  document.getElementById('ov-intercept').textContent = `Intercept: ${Number(result.intercept).toFixed(4)}`;
-  document.getElementById('ov-split-info').textContent = `Train: ${result.trainRows} | Test: ${result.testRows}`;
-  document.getElementById('ov-impute-info').textContent = `${result.rowsFilledMean} mean imputed | ${result.rowsDroppedMissingTarget} dropped`;
-
-  // Metric cards helper
-  const fmt = (v) => (v !== null && v !== undefined && !isNaN(v) ? Number(v).toFixed(4) : 'n/a');
-
-  document.getElementById('metric-mae').textContent = fmt(result.testMetrics.mae);
-  document.getElementById('metric-mae-train').textContent = `Train: ${fmt(result.trainMetrics.mae)}`;
-
-  document.getElementById('metric-mse').textContent = fmt(result.testMetrics.mse);
-  document.getElementById('metric-mse-train').textContent = `Train: ${fmt(result.trainMetrics.mse)}`;
-
-  document.getElementById('metric-rmse').textContent = fmt(result.testMetrics.rmse);
-  document.getElementById('metric-rmse-train').textContent = `Train: ${fmt(result.trainMetrics.rmse)}`;
-
-  document.getElementById('metric-r2').textContent = fmt(result.testMetrics.r2);
-  document.getElementById('metric-r2-train').textContent = `Train: ${fmt(result.trainMetrics.r2)}`;
-
-  // Coefficients table
-  const tbody = document.querySelector('#ov-coef-table tbody');
-  if (tbody) {
-    tbody.innerHTML = '';
-    result.coefficients.forEach((c) => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong>${c.name}</strong></td>
-        <td>${Number(c.value).toFixed(6)}</td>
-        <td>${Number(c.standardized).toFixed(6)}</td>
-      `;
-      tbody.appendChild(tr);
-    });
+function updateOverview(result, fresh = false) {
+  S.trained = result;
+  if (fresh) S._fresh = true;
+  if (window.PL && window.PL.ui) {
+    if (activePage === 'overview') {
+      window.PL.ui.renderOverview(S, fresh);
+      S._fresh = false;
+    }
+    window.PL.ui.renderRail(S, activePage);
   }
 }
 
@@ -223,15 +203,82 @@ window.addEventListener('DOMContentLoaded', async () => {
   initTheme();
   initNavigation();
 
-  initDatasetModule((selection) => {
-    currentSelectionData = selection;
-    updateTrainingSelection(selection);
-    updateCompareSelection(selection);
+  initDatasetModule(
+    (selection) => {
+      currentSelectionData = selection;
+      S.selection = { target: selection.target, features: selection.features || [] };
+      updateTrainingSelection(selection);
+      updateCompareSelection(selection);
+      if (window.PL && window.PL.ui) window.PL.ui.renderRail(S, activePage);
+    },
+    (dataset) => {
+      S.dataset = dataset;
+      S.selection = { target: null, features: [] };
+      S.trained = null;
+      S.compare = null;
+      S.predictions = [];
+      latestTrainResult = null;
+      if (window.PL && window.PL.ui) {
+        if (activePage === 'overview') window.PL.ui.renderOverview(S, false);
+        window.PL.ui.renderRail(S, activePage);
+      }
+    }
+  );
+
+  // Global choose CSV, sample data, and drag-and-drop triggers for Overview & Dataset
+  document.addEventListener('click', async (e) => {
+    const act = e.target.closest('[data-act]');
+    if (act) {
+      if (act.dataset.act === 'choose') {
+        const fi = document.getElementById('file-input');
+        if (fi) fi.click();
+      } else if (act.dataset.act === 'sample') {
+        try {
+          const resp = await fetch('sample_housing.csv');
+          if (!resp.ok) throw new Error('Could not load sample housing CSV');
+          const csvText = await resp.text();
+          const data = await uploadCsvContent('california_housing.csv', csvText);
+          if (data) location.hash = '#dataset';
+        } catch (err) {
+          if (window.PL && window.PL.ui) window.PL.ui.toast(err.message, 'error');
+        }
+      }
+      return;
+    }
+    const navTrigger = e.target.closest('a[data-view]');
+    if (navTrigger && !navTrigger.classList.contains('nav-link') && !navTrigger.classList.contains('brand')) {
+      e.preventDefault();
+      location.hash = `#${navTrigger.getAttribute('data-view')}`;
+    }
+  });
+
+  ['dragenter', 'dragover'].forEach((t) => {
+    window.addEventListener(t, (e) => {
+      e.preventDefault();
+      document.body.classList.add('drag-over');
+    });
+  });
+  ['dragleave', 'drop'].forEach((t) => {
+    window.addEventListener(t, async (e) => {
+      e.preventDefault();
+      if (t === 'drop' || e.target === document.documentElement) {
+        document.body.classList.remove('drag-over');
+      }
+      if (t === 'drop' && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const file = e.dataTransfer.files[0];
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const data = await uploadCsvContent(file.name, ev.target.result);
+          if (data) location.hash = '#dataset';
+        };
+        reader.readAsText(file);
+      }
+    });
   });
 
   initTrainingModule((result) => {
     latestTrainResult = result;
-    updateOverview(result);
+    updateOverview(result, true);
 
     // Compute feature mean defaults for prediction inputs if available
     const defaultVals = {};
@@ -252,22 +299,24 @@ window.addEventListener('DOMContentLoaded', async () => {
     const mockResult = {
       model: loadedData.model,
       modelName: loadedData.model === 'simple' ? 'SimpleLinearRegressor' : 'MultipleLinearRegressor',
-      fileName: 'Loaded from file',
+      fileName: 'Saved model',
       target: loadedData.target,
       features: loadedData.features,
-      rowsUsed: loadedData.trainRows + loadedData.testRows,
+      rowsUsed: null,
       rowsDroppedMissingTarget: 0,
       rowsFilledMean: 0,
-      trainRows: loadedData.trainRows,
-      testRows: loadedData.testRows,
+      trainRows: null,
+      testRows: null,
       intercept: loadedData.intercept,
       coefficients: loadedData.features.map((f, i) => ({
         name: f,
-        value: loadedData.coefficients[i],
+        value: loadedData.coefficients[i] ? loadedData.coefficients[i].value : 0,
         standardized: 0
       })),
-      testMetrics: loadedData.savedMetrics,
-      trainMetrics: { mae: null, mse: null, rmse: null, r2: null },
+      metrics: {
+        test: loadedData.savedMetrics,
+        train: { mae: null, mse: null, rmse: null, r2: null }
+      },
       points: { actual: [], predicted: [], x: [] },
       residuals: [],
       histogram: { edges: [], counts: [] },
@@ -276,7 +325,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     };
 
     latestTrainResult = mockResult;
-    updateOverview(mockResult);
+    updateOverview(mockResult, true);
     updatePredictionModel(loadedData.features, loadedData.target);
   });
 

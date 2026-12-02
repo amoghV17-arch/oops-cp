@@ -3,9 +3,11 @@ import { uploadDataset, selectColumns, showAlert } from './api.js';
 
 let currentColumns = [];
 let onDatasetReadyCallback = null;
+let onDatasetUploadedCallback = null;
 
-export function initDatasetModule(onReady) {
+export function initDatasetModule(onReady, onUploaded = null) {
   onDatasetReadyCallback = onReady;
+  onDatasetUploadedCallback = onUploaded;
 
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('file-input');
@@ -50,23 +52,30 @@ export function initDatasetModule(onReady) {
   }
 }
 
+export async function uploadCsvContent(fileName, content) {
+  try {
+    const data = await uploadDataset(fileName, content);
+    renderUploadResult(data);
+    showAlert(`Uploaded ${fileName} successfully`, 'success');
+    return data;
+  } catch (err) {
+    return null;
+  }
+}
+
 function handleFile(file) {
   const reader = new FileReader();
   reader.onload = async (e) => {
-    try {
-      const content = e.target.result;
-      const data = await uploadDataset(file.name, content);
-      renderUploadResult(data);
-      showAlert(`Uploaded ${file.name} successfully`, 'success');
-    } catch (err) {
-      // Error alert handled by api.js
-    }
+    await uploadCsvContent(file.name, e.target.result);
   };
   reader.readAsText(file);
 }
 
 function renderUploadResult(data) {
   currentColumns = data.columns || [];
+  if (onDatasetUploadedCallback) {
+    onDatasetUploadedCallback(data);
+  }
 
   // Metadata summary
   const metaBox = document.getElementById('dataset-meta');
