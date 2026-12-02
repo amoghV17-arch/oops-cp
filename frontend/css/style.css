@@ -386,3 +386,12 @@ body.drag-over .hero { outline: 2px dashed var(--fit); outline-offset: 14px; bor
   .play .h-line, .play .h-whisker { stroke-dashoffset: 0; }
   .play .h-dot { opacity: 1; }
 }
+
+/* ---------- 17. Real-app API alert compatibility ---------- */
+.global-alert {
+  position: fixed; right: 24px; bottom: 24px; max-width: 360px; padding: 14px 18px;
+  background: var(--ink); color: var(--paper); border-radius: 10px; box-shadow: var(--pop-shadow);
+  font-size: var(--t-sm); z-index: 35; display: none;
+}
+.global-alert.error, .global-alert.warning { background: var(--err); color: #fff; }
+.global-alert.success { background: var(--ink); color: var(--paper); border-left: 3px solid var(--fit); }

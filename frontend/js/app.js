@@ -16,61 +16,97 @@ import { initModelsModule, refreshModelsList } from './models.js';
 let latestTrainResult = null;
 let currentSelectionData = null;
 
-// Initialize theme from localStorage with try/catch
-function initTheme() {
-  const toggleBtn = document.getElementById('theme-toggle-btn');
-  let currentTheme = 'light';
-  try {
-    const saved = localStorage.getItem('predictlib_theme');
-    if (saved === 'dark' || saved === 'light') {
-      currentTheme = saved;
-    }
-  } catch (e) {
-    // LocalStorage might be disabled
-  }
+const PAGES = ['overview', 'dataset', 'training', 'analytics', 'prediction', 'compare', 'models'];
+let activePage = 'overview';
 
-  document.documentElement.setAttribute('data-theme', currentTheme);
-  if (toggleBtn) {
-    toggleBtn.textContent = currentTheme === 'dark' ? '☀️ Light' : '🌙 Dark';
-    toggleBtn.addEventListener('click', () => {
-      const active = document.documentElement.getAttribute('data-theme');
-      const next = (active === 'dark') ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      toggleBtn.textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
-      try {
-        localStorage.setItem('predictlib_theme', next);
-      } catch (e) {}
-    });
+// Wire theme button to PL.theme.toggle
+function initTheme() {
+  const toggleBtn = document.getElementById('themeBtn');
+  if (toggleBtn && window.PL && window.PL.theme) {
+    toggleBtn.addEventListener('click', window.PL.theme.toggle);
   }
 }
 
-// Navigation between views
-function initNavigation() {
+function layoutThread() {
+  const thread = document.getElementById('thread');
+  if (!thread) return;
+  const steps = Array.from(thread.querySelectorAll('.step'));
+  if (steps.length < 2) return;
+  const center = (s) => {
+    const node = s.querySelector('.node');
+    return s.offsetTop + node.offsetTop + node.offsetHeight / 2;
+  };
+  const top = center(steps[0]);
+  const bottom = center(steps[steps.length - 1]);
+  let lastDone = -1;
+  steps.forEach((s, i) => {
+    if (s.classList.contains('done')) lastDone = i;
+  });
+  thread.style.setProperty('--top', top + 'px');
+  thread.style.setProperty('--len', (bottom - top) + 'px');
+  thread.style.setProperty('--h', (lastDone < 0 ? 0 : center(steps[lastDone]) - top) + 'px');
+}
+
+export function navigateTo(targetView) {
+  if (!PAGES.includes(targetView)) targetView = 'overview';
+  activePage = targetView;
+
   const navLinks = document.querySelectorAll('.nav-link');
   const sections = document.querySelectorAll('.view-section');
+
+  navLinks.forEach((l) => {
+    const isMatch = l.getAttribute('data-view') === targetView;
+    l.classList.toggle('active', isMatch);
+    if (isMatch) l.setAttribute('aria-current', 'page');
+    else l.removeAttribute('aria-current');
+  });
+
+  sections.forEach((sec) => {
+    const isMatch = sec.id === `view-${targetView}`;
+    sec.classList.toggle('active', isMatch);
+    sec.hidden = !isMatch;
+    if (isMatch) {
+      sec.style.animation = 'none';
+      void sec.offsetWidth;
+      sec.style.animation = '';
+    }
+  });
+
+  if (targetView === 'analytics' && latestTrainResult) {
+    renderAnalyticsCharts(latestTrainResult);
+  }
+  layoutThread();
+  window.scrollTo({ top: 0 });
+}
+
+// Navigation between views (supports clicks and URL hashes)
+function initNavigation() {
+  const navLinks = document.querySelectorAll('.nav-link, .brand');
 
   navLinks.forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
-      const targetView = link.getAttribute('data-view');
-
-      navLinks.forEach((l) => l.classList.remove('active'));
-      link.classList.add('active');
-
-      sections.forEach((sec) => {
-        if (sec.id === `view-${targetView}`) {
-          sec.classList.add('active');
-        } else {
-          sec.classList.remove('active');
-        }
-      });
-
-      // If switching to analytics view, redraw charts so Chart.js sizes them accurately
-      if (targetView === 'analytics' && latestTrainResult) {
-        renderAnalyticsCharts(latestTrainResult);
+      const targetView = link.getAttribute('data-view') || 'overview';
+      if (location.hash !== `#${targetView}`) {
+        location.hash = `#${targetView}`;
+      } else {
+        navigateTo(targetView);
       }
     });
   });
+
+  window.addEventListener('hashchange', () => {
+    const hashPage = (location.hash || '#overview').slice(1);
+    navigateTo(hashPage);
+  });
+
+  window.addEventListener('resize', layoutThread);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(layoutThread);
+  }
+
+  const initial = (location.hash || '#overview').slice(1);
+  navigateTo(initial);
 }
 
 function updateOverview(result) {
