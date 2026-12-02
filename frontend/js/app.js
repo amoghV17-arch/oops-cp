@@ -1,7 +1,7 @@
 // PredictLib Main Application Orchestrator
 import { getHealth } from './api.js';
-import { initDatasetModule, uploadCsvContent } from './dataset.js';
-import { initTrainingModule, updateTrainingSelection } from './training.js';
+import { initDatasetModule, uploadCsvContent, renderDatasetView } from './dataset.js';
+import { initTrainingModule, updateTrainingSelection, renderTrainingView } from './training.js';
 import {
   renderScatterChart,
   renderRegressionLineChart,
@@ -89,6 +89,12 @@ export function navigateTo(targetView) {
     const fresh = S._fresh;
     window.PL.ui.renderOverview(S, fresh);
     S._fresh = false;
+  }
+  if (targetView === 'dataset') {
+    renderDatasetView();
+  }
+  if (targetView === 'training') {
+    renderTrainingView();
   }
   if (targetView === 'analytics' && latestTrainResult) {
     renderAnalyticsCharts(latestTrainResult);
@@ -217,12 +223,14 @@ window.addEventListener('DOMContentLoaded', async () => {
       S.trained = null;
       S.compare = null;
       S.predictions = [];
+      S._lastAnswer = null;
       latestTrainResult = null;
       if (window.PL && window.PL.ui) {
         if (activePage === 'overview') window.PL.ui.renderOverview(S, false);
         window.PL.ui.renderRail(S, activePage);
       }
-    }
+    },
+    S
   );
 
   // Global choose CSV, sample data, and drag-and-drop triggers for Overview & Dataset
@@ -289,7 +297,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 
     updatePredictionModel(result.features, result.target, defaultVals);
-  });
+  }, S);
 
   initPredictionModule();
   initCompareModule();

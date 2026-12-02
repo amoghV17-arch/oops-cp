@@ -98,112 +98,39 @@
 
       <!-- Dataset View -->
       <section id="view-dataset" class="page view-section" hidden>
-        <h1>Dataset Explorer</h1>
-        <p class="subtitle">Upload CSV files, inspect schema, and select regression variables.</p>
-
-        <div class="card">
-          <h2>Upload Dataset</h2>
-          <div id="dropzone" class="dropzone">
-            <p><strong>Click to choose a CSV file</strong> or drag and drop here</p>
-            <p style="font-size:0.8rem; color:var(--text-secondary); margin-top:6px;">Supported: comma, semicolon, tab delimited (max 20 MB)</p>
-            <input type="file" id="file-input" accept=".csv,.txt" style="display:none;">
+        <h1 class="title">Your data</h1>
+        <p class="lede">Choose one column to predict, then the columns the model may use.</p>
+        <div id="ds-empty">
+          <div class="row" style="margin-top:30px">
+            <button class="btn" type="button" data-act="choose">Choose a CSV file</button>
+            <button class="link-btn" type="button" data-act="sample" style="margin-left:22px">Try the sample housing data</button>
           </div>
-          <div id="dataset-meta" style="display:none; font-size:0.9rem; color:var(--text-secondary);">
-            <p id="dataset-meta-text"></p>
-          </div>
+          <p class="help">CSV, up to 20 MB. Commas, semicolons and tabs are detected for you.</p>
         </div>
-
-        <div id="dataset-details" style="display:none;">
-          <div class="card">
-            <h2>Column Schema & Summary Statistics</h2>
-            <div class="table-responsive">
-              <table id="columns-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Name</th>
-                    <th>Type</th>
-                    <th>Missing</th>
-                    <th>Min</th>
-                    <th>Max</th>
-                    <th>Mean</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
+        <div id="ds-body" hidden>
+          <div class="fileline" id="fileline"></div>
+          <div class="seg" role="tablist" aria-label="Dataset view">
+            <button role="tab" aria-selected="true" data-tab="cols">Columns</button>
+            <button role="tab" aria-selected="false" data-tab="pv">First rows</button>
           </div>
-
-          <div class="card">
-            <h2>Variable Selection</h2>
-            <div class="grid-2">
-              <div class="form-group">
-                <label for="select-target">Target Column (y):</label>
-                <select id="select-target" class="form-control"></select>
-              </div>
-              <div class="form-group">
-                <label>Feature Columns (X):</label>
-                <div id="features-checklist" class="feature-checklist"></div>
-              </div>
-            </div>
-            <button id="btn-select-columns" class="btn btn-primary" style="margin-top:12px;">Confirm Variable Selection</button>
-            <div id="selection-feedback" style="margin-top:12px; font-size:0.85rem;"></div>
+          <div id="tab-cols"><table class="cols" id="cols"></table></div>
+          <div id="tab-pv" class="pv-wrap" hidden><table class="pv" id="pv"></table></div>
+          <div class="row">
+            <button class="btn" id="toTraining" type="button">Continue to training</button>
+            <span class="status" id="selSummary"></span>
+            <button class="link-btn" type="button" data-act="choose" style="margin-left:auto">Replace file</button>
           </div>
-
-          <div class="card">
-            <h2>Data Preview (First 20 Rows)</h2>
-            <div class="table-responsive">
-              <table id="preview-table">
-                <thead></thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
+          <p class="help" id="selection-feedback" hidden></p>
         </div>
+        <input type="file" id="file-input" accept=".csv,.txt" hidden>
       </section>
 
       <!-- Training View -->
       <section id="view-training" class="page view-section" hidden>
-        <h1>Model Training</h1>
-        <p class="subtitle">Configure hyperparameters and fit Simple or Multiple Linear Regression models.</p>
-
-        <div id="training-no-dataset" class="card empty-state">
-          <h3>No Dataset Selected</h3>
-          <p>Please upload a dataset and select variables in the Dataset tab first.</p>
-        </div>
-
-        <div id="training-form-card" class="card" style="display:none;">
-          <h2>Configuration</h2>
-          <div class="grid-2">
-            <div class="form-group">
-              <label for="train-model-type">Algorithm:</label>
-              <select id="train-model-type" class="form-control">
-                <option value="multiple">Multiple Linear Regression (Normal Equation)</option>
-                <option value="simple">Simple Linear Regression (y = mx + c)</option>
-              </select>
-            </div>
-            <div id="train-single-feat-group" class="form-group" style="display:none;">
-              <label for="train-single-feature">Feature for Simple Regression:</label>
-              <select id="train-single-feature" class="form-control"></select>
-            </div>
-            <div class="form-group">
-              <label for="train-test-ratio">Test Set Ratio (0.10 - 0.50):</label>
-              <input type="number" id="train-test-ratio" class="form-control" value="0.20" step="0.05" min="0.10" max="0.50">
-            </div>
-            <div class="form-group">
-              <label for="train-seed">Random Shuffle Seed:</label>
-              <input type="number" id="train-seed" class="form-control" value="42" min="1">
-            </div>
-            <div class="form-group">
-              <label for="train-missing-policy">Missing Feature Value Policy:</label>
-              <select id="train-missing-policy" class="form-control">
-                <option value="drop">Drop Rows with Missing Features</option>
-                <option value="mean">Impute Training Means (No Data Leakage)</option>
-              </select>
-            </div>
-          </div>
-          <button id="btn-train-model" class="btn btn-primary" style="margin-top:16px;">Train Model</button>
-        </div>
+        <h1 class="title">Set up the fit</h1>
+        <p class="lede">Describe the model in a few sentences. Then fit it.</p>
+        <div id="training-no-dataset"><p class="help">Load a dataset and pick a column to predict first. <a href="#dataset" data-view="dataset">Go to Dataset</a>.</p></div>
+        <div id="trainForm" style="margin-top:44px" hidden></div>
       </section>
 
       <!-- Analytics View -->

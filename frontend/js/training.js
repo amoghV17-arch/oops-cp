@@ -1,86 +1,111 @@
 // PredictLib Training Module
-import { trainModel, showAlert } from './api.js';
+import { trainModel } from './api.js';
 
 let onModelTrainedCallback = null;
-let currentSelection = null;
+let sharedState = null;
 
-export function initTrainingModule(onTrained) {
+export function initTrainingModule(onTrained, stateRef = null) {
   onModelTrainedCallback = onTrained;
-
-  const modelTypeSelect = document.getElementById('train-model-type');
-  const singleFeatGroup = document.getElementById('train-single-feat-group');
-  const btnTrain = document.getElementById('btn-train-model');
-
-  if (modelTypeSelect && singleFeatGroup) {
-    modelTypeSelect.addEventListener('change', () => {
-      if (modelTypeSelect.value === 'simple') {
-        singleFeatGroup.style.display = 'block';
-      } else {
-        singleFeatGroup.style.display = 'none';
-      }
-    });
-  }
-
-  if (btnTrain) {
-    btnTrain.addEventListener('click', handleTrain);
-  }
+  sharedState = stateRef;
 }
 
 export function updateTrainingSelection(selection) {
-  currentSelection = selection;
-  const noDs = document.getElementById('training-no-dataset');
-  const formCard = document.getElementById('training-form-card');
-  const singleFeatSelect = document.getElementById('train-single-feature');
-
-  if (selection && selection.features && selection.features.length > 0) {
-    if (noDs) noDs.style.display = 'none';
-    if (formCard) formCard.style.display = 'block';
-
-    if (singleFeatSelect) {
-      singleFeatSelect.innerHTML = '';
-      selection.features.forEach((f) => {
-        const opt = document.createElement('option');
-        opt.value = f;
-        opt.textContent = f;
-        singleFeatSelect.appendChild(opt);
-      });
+  if (!sharedState) return;
+  const hasSelection = !!(selection && selection.target && selection.features && selection.features.length > 0);
+  if (hasSelection) {
+    if (!sharedState.form.feature || !selection.features.includes(sharedState.form.feature)) {
+      sharedState.form.feature = selection.features[0];
     }
-  } else {
-    if (noDs) noDs.style.display = 'block';
-    if (formCard) formCard.style.display = 'none';
+  }
+  renderTrainingView();
+}
+
+export function renderTrainingView() {
+  if (!sharedState || !window.PL || !window.PL.ui) return;
+  const noDs = document.getElementById('training-no-dataset');
+  const formHost = document.getElementById('trainForm');
+  const hasSelection = !!(sharedState.selection.target && sharedState.selection.features.length > 0);
+
+  if (noDs) noDs.hidden = hasSelection;
+  if (formHost) formHost.hidden = !hasSelection;
+
+  if (hasSelection) {
+    sharedState._wireFit = wireFitButton;
+    window.PL.ui.renderTraining(sharedState);
+    wireFitButton();
   }
 }
 
-async function handleTrain() {
-  const modelType = document.getElementById('train-model-type').value;
-  const singleFeature = document.getElementById('train-single-feature').value;
-  const testRatio = parseFloat(document.getElementById('train-test-ratio').value) || 0.2;
-  const seed = parseInt(document.getElementById('train-seed').value, 10) || 42;
-  const missingPolicy = document.getElementById('train-missing-policy').value;
+function wireFitButton() {
+  const btn = document.getElementById('fitBtn');
+  if (!btn) return;
+  btn.addEventListener('click', handleTrain);
+}
 
+async function handleTrain() {
+  if (!sharedState) return;
+  const btn = document.getElementById('fitBtn');
+  const st = document.getElementById('fitStatus');
+
+  const modelType = document.getElementById('fAlgo')?.value || sharedState.form.algo;
+  const singleFeature = document.getElementById('fFeature')?.value || sharedState.form.feature;
+  const testPct = parseFloat(document.getElementById('fTest')?.value) || sharedState.form.test || 20;
+  const seed = parseInt(document.getElementById('fSeed')?.value, 10) || sharedState.form.seed || 42;
+  const missingPolicy = document.getElementById('fMiss')?.value || sharedState.form.miss || 'drop';
+
+  sharedState.form = {
+    algo: modelType,
+    feature: singleFeature,
+    test: testPct,
+    seed,
+    miss: missingPolicy,
+  };
+
+  if (modelType === 'simple' && !singleFeature) {
+    if (st) {
+      st.textContent = 'Pick a column first.';
+      st.className = 'status err';
+    }
+    return;
+  }
+
+  const testRatio = Math.min(0.5, Math.max(0.1, testPct / 100));
   const params = {
     model: modelType,
-    feature: (modelType === 'simple') ? singleFeature : undefined,
+    feature: modelType === 'simple' ? singleFeature : undefined,
     testRatio,
     seed,
-    missingPolicy
+    missingPolicy,
   };
+
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('busy');
+  }
+  if (st) {
+    st.className = 'status';
+    st.textContent = 'Fitting';
+  }
 
   try {
     const result = await trainModel(params);
-    showAlert(`Trained ${result.modelName} successfully!`, 'success');
-
-    // Update model status chip
-    const chipModel = document.getElementById('chip-model');
-    if (chipModel) {
-      chipModel.textContent = `Model: ${result.modelName} (${result.model})`;
-      chipModel.className = 'chip chip-green';
+    if (st) st.textContent = '';
+    if (window.PL && window.PL.ui) {
+      window.PL.ui.toast(`Fitted ${result.modelName}.`);
     }
-
     if (onModelTrainedCallback) {
       onModelTrainedCallback(result);
     }
+    location.hash = '#analytics';
   } catch (err) {
-    // Handled by api.js
+    if (st) {
+      st.className = 'status err';
+      st.textContent = err.message || 'Could not fit model.';
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove('busy');
+    }
   }
 }
