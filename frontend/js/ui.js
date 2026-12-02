@@ -325,10 +325,13 @@
 
   /* ---------- compare ---------- */
   function renderCompare(S, cmp) {
+    const hasDs = !!(S.selection && S.selection.target && S.selection.features && S.selection.features.length > 0);
     const has = !!cmp;
-    $("#cp-empty").hidden = false;
-    $("#cp-body").hidden = !has;
-    if (!has) return;
+    const noDs = $("#compare-no-dataset");
+    if (noDs) noDs.hidden = hasDs;
+    $("#cp-empty").hidden = !hasDs;
+    $("#cp-body").hidden = !hasDs || !has;
+    if (!hasDs || !has) return;
     const [a, b] = cmp.models, w = cmp.winner;
     const nameOf = (m) => (m.model === "multiple" ? "Multiple linear" : "Simple linear");
     const winnerObj = cmp.models.find((m) => m.model === w.model);

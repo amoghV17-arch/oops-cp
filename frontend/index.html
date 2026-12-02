@@ -159,133 +159,59 @@
 
       <!-- Prediction View -->
       <section id="view-prediction" class="page view-section" hidden>
-        <h1>Prediction Studio</h1>
-        <p class="subtitle">Score new observations interactively using the trained C++ model.</p>
-
-        <div id="prediction-empty" class="card empty-state">
-          <h3>No Active Model</h3>
-          <p>Train or load a model to enable observation prediction.</p>
-        </div>
-
-        <div id="prediction-content" style="display:none;">
-          <div class="card">
-            <h2>Observation Inputs</h2>
-            <div id="prediction-inputs" class="grid-2"></div>
-            <button id="btn-predict" class="btn btn-primary" style="margin-top:16px;">Compute Prediction</button>
-          </div>
-
-          <div id="prediction-result-card" class="card" style="display:none; background:var(--bg-primary); border-left:4px solid var(--primary);">
-            <h2>Prediction Result</h2>
-            <div id="prediction-result-val" style="font-size:2rem; font-weight:700; color:var(--primary);">-</div>
-          </div>
-
-          <div class="card">
-            <h2>Prediction History (Current Session)</h2>
-            <div class="table-responsive">
-              <table id="prediction-history-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Inputs</th>
-                    <th>Predicted Output</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
+        <h1 class="title">Try a prediction</h1>
+        <div id="pr-empty"><p class="lede">Fit a model first, then type in values here.</p><div class="row"><a class="btn" href="#training" data-view="training" style="text-decoration:none">Set up a model</a></div></div>
+        <div id="pr-body" hidden>
+          <p class="lede">Enter a value for each column. The model answers with its best guess.</p>
+          <form id="predForm" novalidate>
+            <div class="fields" id="fields"></div>
+            <div class="row"><button class="btn" type="submit" id="btn-predict">Predict</button></div>
+          </form>
+          <div class="answer" aria-live="polite">
+            <span class="pre">Predicted <span id="prTarget"></span></span>
+            <span class="big empty num" id="answerBig">0</span>
+            <div class="rail-line" id="rangeLine" hidden>
+              <span class="cap" id="rangeCap"></span><i class="base"></i><i class="band"></i><i class="pin"></i>
+              <span class="lo num" id="railLo"></span><span class="hi num" id="railHi"></span>
             </div>
           </div>
+          <div class="sec"><h2>This session</h2><table class="hist" id="prHist"></table></div>
         </div>
       </section>
 
       <!-- Compare View -->
       <section id="view-compare" class="page view-section" hidden>
-        <h1>Model Comparison</h1>
-        <p class="subtitle">Benchmark Simple Linear Regression against Multiple Linear Regression on identical splits.</p>
-
-        <div id="compare-empty" class="card empty-state">
-          <h3>No Dataset Available</h3>
-          <p>Upload a dataset and select variables to compare model performances.</p>
+        <h1 class="title">Simple against multiple</h1>
+        <p class="lede">Both models see the same rows. Simple uses one column you choose. Multiple uses all of them.</p>
+        <div id="compare-no-dataset"><p class="help">Load a dataset and pick columns first. <a href="#dataset" data-view="dataset">Go to Dataset</a>.</p></div>
+        <div id="cp-empty" hidden>
+          <p class="sentence" style="margin-top:34px">
+            Compare simple linear using
+            <select class="slot" id="compare-simple-feat" aria-label="Column for simple model"></select>
+            against multiple linear, judged by
+            <select class="slot" id="compare-metric" aria-label="Metric">
+              <option value="rmse">RMSE</option>
+              <option value="mae">MAE</option>
+              <option value="mse">MSE</option>
+              <option value="r2">R²</option>
+            </select>.
+          </p>
+          <div class="row"><button class="btn" id="runCompare" type="button">Compare the two models<i class="bar"></i></button><span class="status" id="cmpStatus" role="status"></span></div>
         </div>
-
-        <div id="compare-content" style="display:none;">
-          <div class="card">
-            <h2>Comparison Configuration</h2>
-            <div class="grid-2">
-              <div class="form-group">
-                <label for="compare-simple-feat">Feature for Simple Regressor:</label>
-                <select id="compare-simple-feat" class="form-control"></select>
-              </div>
-              <div class="form-group">
-                <label for="compare-metric">Evaluation Criterion:</label>
-                <select id="compare-metric" class="form-control">
-                  <option value="rmse">Root Mean Squared Error (RMSE)</option>
-                  <option value="mae">Mean Absolute Error (MAE)</option>
-                  <option value="mse">Mean Squared Error (MSE)</option>
-                  <option value="r2">R² Score (Higher is better)</option>
-                </select>
-              </div>
-            </div>
-            <button id="btn-run-compare" class="btn btn-primary" style="margin-top:12px;">Run Head-to-Head Comparison</button>
-          </div>
-
-          <div id="compare-results-card" class="card" style="display:none;">
-            <h2>Comparison Outcome</h2>
-            <div id="compare-winner-announcement" style="padding:16px; border-radius:var(--radius); margin-bottom:16px; font-weight:600; font-size:1.1rem; background:rgba(37,99,235,0.1); border:1px solid var(--primary); color:var(--primary);"></div>
-            <div class="table-responsive">
-              <table id="compare-table">
-                <thead>
-                  <tr>
-                    <th>Model</th>
-                    <th>Features Used</th>
-                    <th>MAE</th>
-                    <th>MSE</th>
-                    <th>RMSE</th>
-                    <th>R²</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-            <div style="height:320px; margin-top:20px;">
-              <canvas id="chart-compare-bars"></canvas>
-            </div>
-          </div>
+        <div id="cp-body" hidden>
+          <p class="verdict" id="verdict"></p>
+          <div class="sec"><div class="duel" id="duel"></div></div>
         </div>
       </section>
 
       <!-- Models View -->
       <section id="view-models" class="page view-section" hidden>
-        <h1>Model Manager</h1>
-        <p class="subtitle">Persist model weights to disk and reload previously trained models.</p>
-
-        <div class="card">
-          <h2>Save Current Model</h2>
-          <div class="form-group">
-            <label for="save-model-name">Model File Name (letters, digits, '_' and '-'):</label>
-            <input type="text" id="save-model-name" class="form-control" placeholder="e.g. salary_production_v1">
-          </div>
-          <button id="btn-save-model" class="btn btn-primary">Save Model</button>
-        </div>
-
-        <div class="card">
-          <h2>Saved Models in models/</h2>
-          <div class="table-responsive">
-            <table id="models-list-table">
-              <thead>
-                <tr>
-                  <th>Model Name</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div id="loaded-model-card" class="card" style="display:none; background:var(--bg-primary);">
-          <h2>Loaded Model Details</h2>
-          <div id="loaded-model-details" style="font-size:0.95rem;"></div>
-        </div>
+        <h1 class="title">Saved models</h1>
+        <p class="lede">Save a fitted model and load it again later to keep predicting.</p>
+        <div class="sec"><h2>Save the current model</h2>
+          <div class="saver"><input id="saveName" placeholder="Model name" aria-label="Model name" maxlength="40"><button class="btn" id="saveBtn" type="button">Save model</button></div>
+          <p class="help">Letters, numbers, dashes and underscores only.</p></div>
+        <div class="sec"><h2>Library</h2><table class="models" id="models"></table></div>
       </section>
   </main>
 </div>

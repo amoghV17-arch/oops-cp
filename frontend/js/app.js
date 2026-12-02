@@ -2,9 +2,9 @@
 import { getHealth } from './api.js';
 import { initDatasetModule, uploadCsvContent, renderDatasetView } from './dataset.js';
 import { initTrainingModule, updateTrainingSelection, renderTrainingView } from './training.js';
-import { initPredictionModule, updatePredictionModel } from './prediction.js';
-import { initCompareModule, updateCompareSelection } from './compare.js';
-import { initModelsModule, refreshModelsList } from './models.js';
+import { initPredictionModule, updatePredictionModel, renderPredictionView } from './prediction.js';
+import { initCompareModule, updateCompareSelection, renderCompareView } from './compare.js';
+import { initModelsModule, refreshModelsList, renderModelsView } from './models.js';
 
 let latestTrainResult = null;
 let currentSelectionData = null;
@@ -92,6 +92,16 @@ export function navigateTo(targetView) {
   if (targetView === 'analytics') {
     renderAnalyticsCharts(latestTrainResult, S._fresh);
     S._fresh = false;
+  }
+  if (targetView === 'prediction') {
+    renderPredictionView();
+  }
+  if (targetView === 'compare') {
+    renderCompareView();
+  }
+  if (targetView === 'models') {
+    renderModelsView();
+    refreshModelsList();
   }
   if (window.PL && window.PL.ui) {
     window.PL.ui.renderRail(S, activePage);
@@ -247,28 +257,21 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   initTrainingModule((result) => {
     latestTrainResult = result;
+    S.predictions = [];
+    S._lastAnswer = null;
     updateOverview(result, true);
-
-    // Compute feature mean defaults for prediction inputs if available
-    const defaultVals = {};
-    if (currentSelectionData && currentSelectionData.columns) {
-      currentSelectionData.columns.forEach((c) => {
-        if (c.mean !== null) defaultVals[c.name] = Number(c.mean).toFixed(2);
-      });
-    }
-
-    updatePredictionModel(result.features, result.target, defaultVals);
+    updatePredictionModel();
   }, S);
 
-  initPredictionModule();
-  initCompareModule();
+  initPredictionModule(S);
+  initCompareModule(S);
 
-  initModelsModule((loadedData) => {
+  initModelsModule((loadedData, loadedName) => {
     // When a model is loaded from disk, enable prediction and update overview
     const mockResult = {
       model: loadedData.model,
       modelName: loadedData.model === 'simple' ? 'SimpleLinearRegressor' : 'MultipleLinearRegressor',
-      fileName: 'Saved model',
+      fileName: loadedName ? `Saved: ${loadedName}` : 'Saved model',
       target: loadedData.target,
       features: loadedData.features,
       rowsUsed: null,
@@ -294,9 +297,11 @@ window.addEventListener('DOMContentLoaded', async () => {
     };
 
     latestTrainResult = mockResult;
+    S.predictions = [];
+    S._lastAnswer = null;
     updateOverview(mockResult, true);
-    updatePredictionModel(loadedData.features, loadedData.target);
-  });
+    updatePredictionModel();
+  }, S);
 
   // Initial health check
   try {

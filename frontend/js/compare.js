@@ -1,96 +1,75 @@
 // PredictLib Model Comparison Module
-import { compareModels, showAlert } from './api.js';
+import { compareModels } from './api.js';
 
-let compareBarChart = null;
-function renderComparisonBarChart(canvasId, models, metric) {
-  if (compareBarChart) { compareBarChart.destroy(); compareBarChart = null; }
-  const canvas = document.getElementById(canvasId);
-  if (!canvas || typeof Chart === 'undefined') return;
-  const labels = ['MAE', 'MSE', 'RMSE', 'R²'];
-  const datasets = models.map((m, idx) => ({
-    label: `${m.model.toUpperCase()} (${m.features.join(', ')})`,
-    data: [m.metrics.mae, m.metrics.mse, m.metrics.rmse, m.metrics.r2],
-    backgroundColor: idx === 0 ? 'rgba(10, 143, 160, 0.7)' : 'rgba(224, 80, 42, 0.7)'
-  }));
-  compareBarChart = new Chart(canvas, {
-    type: 'bar',
-    data: { labels, datasets },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: `Comparison (${metric.toUpperCase()})` } }, scales: { y: { beginAtZero: true } } }
-  });
-}
+let sharedState = null;
 
-export function initCompareModule() {
-  const btnRun = document.getElementById('btn-run-compare');
+export function initCompareModule(stateRef = null) {
+  sharedState = stateRef;
+
+  const btnRun = document.getElementById('runCompare');
   if (btnRun) {
     btnRun.addEventListener('click', handleCompare);
   }
 }
 
 export function updateCompareSelection(selection) {
-  const emptyCard = document.getElementById('compare-empty');
-  const contentCard = document.getElementById('compare-content');
   const selectSimpleFeat = document.getElementById('compare-simple-feat');
-
-  if (selection && selection.features && selection.features.length > 0) {
-    if (emptyCard) emptyCard.style.display = 'none';
-    if (contentCard) contentCard.style.display = 'block';
-
-    if (selectSimpleFeat) {
-      selectSimpleFeat.innerHTML = '';
-      selection.features.forEach((f) => {
-        const opt = document.createElement('option');
-        opt.value = f;
-        opt.textContent = f;
-        selectSimpleFeat.appendChild(opt);
-      });
-    }
-  } else {
-    if (emptyCard) emptyCard.style.display = 'block';
-    if (contentCard) contentCard.style.display = 'none';
+  if (selectSimpleFeat && selection && selection.features) {
+    const prev = selectSimpleFeat.value;
+    selectSimpleFeat.innerHTML = '';
+    selection.features.forEach((f) => {
+      const opt = document.createElement('option');
+      opt.value = f;
+      opt.textContent = f;
+      if (f === prev) opt.selected = true;
+      selectSimpleFeat.appendChild(opt);
+    });
   }
+  renderCompareView();
+}
+
+export function renderCompareView() {
+  if (!sharedState || !window.PL || !window.PL.ui) return;
+  window.PL.ui.renderCompare(sharedState, sharedState.compare);
 }
 
 async function handleCompare() {
-  const simpleFeature = document.getElementById('compare-simple-feat').value;
-  const metric = document.getElementById('compare-metric').value;
+  if (!sharedState) return;
+  const btn = document.getElementById('runCompare');
+  const st = document.getElementById('cmpStatus');
+  const simpleFeature = document.getElementById('compare-simple-feat')?.value || sharedState.selection.features[0];
+  const metric = document.getElementById('compare-metric')?.value || 'rmse';
+
+  const testRatio = Math.min(0.5, Math.max(0.1, (sharedState.form.test || 20) / 100));
+  const seed = sharedState.form.seed || 42;
+  const missingPolicy = sharedState.form.miss || 'drop';
+
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('busy');
+  }
+  if (st) {
+    st.className = 'status';
+    st.textContent = 'Comparing';
+  }
 
   try {
-    const comp = await compareModels({ simpleFeature, metric });
-
-    const resultsCard = document.getElementById('compare-results-card');
-    const winnerBox = document.getElementById('compare-winner-announcement');
-    const tbody = document.querySelector('#compare-table tbody');
-
-    if (resultsCard) resultsCard.style.display = 'block';
-
-    if (winnerBox) {
-      const winnerName = (comp.winner.model === 'simple')
-        ? 'Simple Linear Regression'
-        : 'Multiple Linear Regression';
-      const marginFormatted = Number(comp.winner.margin).toLocaleString(undefined, { maximumFractionDigits: 4 });
-      winnerBox.textContent = `★ Winner: ${winnerName} won on metric ${comp.winner.metric.toUpperCase()} with an error margin of ${marginFormatted}.`;
+    const comp = await compareModels({ simpleFeature, metric, testRatio, seed, missingPolicy });
+    sharedState.compare = comp;
+    if (st) st.textContent = '';
+    renderCompareView();
+    if (window.PL && window.PL.ui) {
+      window.PL.ui.toast('Model comparison complete.');
     }
-
-    if (tbody) {
-      tbody.innerHTML = '';
-      comp.models.forEach((m) => {
-        const tr = document.createElement('tr');
-        const formatMetric = (val) => (val !== null ? Number(val).toFixed(4) : 'n/a');
-        tr.innerHTML = `
-          <td><strong>${m.model.toUpperCase()}</strong></td>
-          <td>${m.features.join(', ')}</td>
-          <td>${formatMetric(m.metrics.mae)}</td>
-          <td>${formatMetric(m.metrics.mse)}</td>
-          <td>${formatMetric(m.metrics.rmse)}</td>
-          <td>${formatMetric(m.metrics.r2)}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    renderComparisonBarChart('chart-compare-bars', comp.models, comp.winner.metric);
-    showAlert('Model comparison completed', 'success');
   } catch (err) {
-    // Handled by api.js
+    if (st) {
+      st.className = 'status err';
+      st.textContent = err.message || 'Comparison failed.';
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove('busy');
+    }
   }
 }

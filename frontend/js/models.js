@@ -1,12 +1,14 @@
 // PredictLib Models Persistence Module
-import { listModels, saveModel, loadModel, showAlert } from './api.js';
+import { listModels, saveModel, loadModel } from './api.js';
 
 let onModelLoadedCallback = null;
+let sharedState = null;
 
-export function initModelsModule(onModelLoaded) {
+export function initModelsModule(onModelLoaded, stateRef = null) {
   onModelLoadedCallback = onModelLoaded;
+  sharedState = stateRef;
 
-  const btnSave = document.getElementById('btn-save-model');
+  const btnSave = document.getElementById('saveBtn');
   if (btnSave) {
     btnSave.addEventListener('click', handleSave);
   }
@@ -14,88 +16,56 @@ export function initModelsModule(onModelLoaded) {
   refreshModelsList();
 }
 
-export async function refreshModelsList() {
-  const tbody = document.querySelector('#models-list-table tbody');
-  if (!tbody) return;
+export function renderModelsView() {
+  if (!sharedState || !window.PL || !window.PL.ui) return;
+  window.PL.ui.renderModels(sharedState, handleLoad);
+}
 
+export async function refreshModelsList() {
   try {
     const res = await listModels();
-    tbody.innerHTML = '';
-
-    if (!res.models || res.models.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; color:var(--text-secondary);">(No saved models found in models/)</td></tr>';
-      return;
+    if (sharedState) {
+      sharedState.saved = res.models || [];
+      renderModelsView();
     }
-
-    res.models.forEach((name) => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong>${name}</strong></td>
-        <td><button class="btn btn-secondary btn-load-model" data-name="${name}">Load Model</button></td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-    const loadBtns = tbody.querySelectorAll('.btn-load-model');
-    loadBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const name = btn.getAttribute('data-name');
-        handleLoad(name);
-      });
-    });
   } catch (err) {
     // Handled by api.js
   }
 }
 
 async function handleSave() {
-  const input = document.getElementById('save-model-name');
+  const input = document.getElementById('saveName');
   const name = input ? input.value.trim() : '';
 
-  if (!name) {
-    showAlert('Please enter a model name', 'warning');
+  if (!/^[A-Za-z0-9_-]+$/.test(name)) {
+    if (window.PL && window.PL.ui) {
+      window.PL.ui.toast('Use letters, numbers, dashes and underscores only.', 'error');
+    }
     return;
   }
 
   try {
-    const res = await saveModel(name);
-    showAlert(`Model successfully saved as ${res.file}`, 'success');
+    await saveModel(name);
+    if (window.PL && window.PL.ui) {
+      window.PL.ui.toast(`Saved ${name}.`);
+    }
     if (input) input.value = '';
-    refreshModelsList();
+    await refreshModelsList();
   } catch (err) {
-    // Handled by api.js
+    // Error toast/alert handled by api.js
   }
 }
 
 async function handleLoad(name) {
   try {
     const data = await loadModel(name);
-    showAlert(`Loaded model '${name}' successfully`, 'success');
-
-    // Update loaded model card
-    const card = document.getElementById('loaded-model-card');
-    const details = document.getElementById('loaded-model-details');
-    if (card && details) {
-      card.style.display = 'block';
-      details.innerHTML = `
-        <p><strong>Model Type:</strong> ${data.model}</p>
-        <p><strong>Target:</strong> ${data.target}</p>
-        <p><strong>Features:</strong> ${data.features.join(', ')}</p>
-        <p><strong>Intercept:</strong> ${Number(data.intercept).toFixed(4)}</p>
-        <p><strong>Saved Test RMSE:</strong> ${Number(data.savedMetrics.rmse).toFixed(4)}</p>
-      `;
+    if (window.PL && window.PL.ui) {
+      window.PL.ui.toast(`Loaded ${name}.`);
     }
-
-    // Update topbar chip
-    const chipModel = document.getElementById('chip-model');
-    if (chipModel) {
-      chipModel.textContent = `Model: ${name} (${data.model})`;
-      chipModel.className = 'chip chip-green';
-    }
-
     if (onModelLoadedCallback) {
-      onModelLoadedCallback(data);
+      onModelLoadedCallback(data, name);
     }
+    location.hash = '#prediction';
   } catch (err) {
     // Handled by api.js
   }
