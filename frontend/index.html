@@ -13,6 +13,7 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="js/motion.js"></script>
   <script src="js/theme.js"></script>
+  <script src="js/charts.js"></script>
   <script src="js/ui.js"></script>
 </head>
 <body>
@@ -135,51 +136,24 @@
 
       <!-- Analytics View -->
       <section id="view-analytics" class="page view-section" hidden>
-        <h1>Visual Analytics</h1>
-        <p class="subtitle">Model diagnostics, regression lines, and residual analysis drawn from C++ outputs.</p>
-
-        <div id="analytics-empty" class="card empty-state">
-          <h3>No Analytics Available</h3>
-          <p>Train a model in the Training tab to generate interactive visual diagnostics.</p>
-        </div>
-
-        <div id="analytics-content" style="display:none;">
-          <div class="card">
-            <h2>Actual vs. Predicted Values</h2>
-            <div style="height:350px;">
-              <canvas id="chart-actual-vs-predicted"></canvas>
+        <h1 class="title">How the fit looks</h1>
+        <div id="an-empty"><p class="lede">Fit a model and its charts appear here.</p><div class="row"><a class="btn" href="#training" data-view="training" style="text-decoration:none">Set up a model</a></div></div>
+        <div id="an-body" hidden>
+          <p class="lede" id="anLede"></p>
+          <div class="sec">
+            <div class="key" role="group" aria-label="Chart key">
+              <span style="display:inline-flex;align-items:center;gap:8px"><span class="sw"></span>Test rows</span>
+              <span style="display:inline-flex;align-items:center;gap:8px" id="keyFit"></span>
+              <button type="button" id="keyErr" aria-pressed="true"><span class="sw whisker"></span>Error for each row</button>
             </div>
-            <p id="chart-subtext-pts" style="font-size:0.8rem; color:var(--text-secondary); margin-top:8px;"></p>
+            <div class="plot"><canvas id="cvFit" role="img" aria-label="Chart of every test row against the fitted model, with a line for each row's error"></canvas></div>
+            <p class="muted" style="font-size:var(--t-xs);margin:10px 0 0" id="cvFitNote"></p>
           </div>
-
-          <div id="card-simple-line" class="card" style="display:none;">
-            <h2>Regression Line & Scatter</h2>
-            <div style="height:350px;">
-              <canvas id="chart-regression-line"></canvas>
-            </div>
+          <div class="twin">
+            <div class="sec"><h2>Residuals</h2><p class="note">Dots should scatter evenly around zero. A curve or a funnel means a straight line is missing something.</p><div class="plot short"><canvas id="cvRes" role="img" aria-label="Scatter chart of residuals against predicted values with a typical miss band"></canvas></div></div>
+            <div class="sec"><h2>Size of the misses</h2><p class="note">A tall bump near zero with thin tails is healthy. A lopsided shape means the model leans one way.</p><div class="plot short"><canvas id="cvHist" role="img" aria-label="Histogram of residual sizes across test rows"></canvas></div></div>
           </div>
-
-          <div class="grid-2">
-            <div class="card">
-              <h2>Residual Plot (Predicted vs. Error)</h2>
-              <div style="height:300px;">
-                <canvas id="chart-residuals"></canvas>
-              </div>
-            </div>
-            <div class="card">
-              <h2>Residual Histogram</h2>
-              <div style="height:300px;">
-                <canvas id="chart-histogram"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <div id="card-coef-bar" class="card" style="display:none;">
-            <h2>Standardized Feature Importances</h2>
-            <div style="height:300px;">
-              <canvas id="chart-coefficients"></canvas>
-            </div>
-          </div>
+          <div class="sec"><h2>What the model learned</h2><p class="note">Bars compare the columns on one scale. The number on the right is the raw weight.</p><div class="coefs" id="coefsAnalytics"></div></div>
         </div>
       </section>
 

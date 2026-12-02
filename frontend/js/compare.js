@@ -1,6 +1,23 @@
 // PredictLib Model Comparison Module
 import { compareModels, showAlert } from './api.js';
-import { renderComparisonBarChart } from './charts.js';
+
+let compareBarChart = null;
+function renderComparisonBarChart(canvasId, models, metric) {
+  if (compareBarChart) { compareBarChart.destroy(); compareBarChart = null; }
+  const canvas = document.getElementById(canvasId);
+  if (!canvas || typeof Chart === 'undefined') return;
+  const labels = ['MAE', 'MSE', 'RMSE', 'R²'];
+  const datasets = models.map((m, idx) => ({
+    label: `${m.model.toUpperCase()} (${m.features.join(', ')})`,
+    data: [m.metrics.mae, m.metrics.mse, m.metrics.rmse, m.metrics.r2],
+    backgroundColor: idx === 0 ? 'rgba(10, 143, 160, 0.7)' : 'rgba(224, 80, 42, 0.7)'
+  }));
+  compareBarChart = new Chart(canvas, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: `Comparison (${metric.toUpperCase()})` } }, scales: { y: { beginAtZero: true } } }
+  });
+}
 
 export function initCompareModule() {
   const btnRun = document.getElementById('btn-run-compare');

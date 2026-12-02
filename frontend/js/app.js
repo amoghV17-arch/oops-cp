@@ -2,13 +2,6 @@
 import { getHealth } from './api.js';
 import { initDatasetModule, uploadCsvContent, renderDatasetView } from './dataset.js';
 import { initTrainingModule, updateTrainingSelection, renderTrainingView } from './training.js';
-import {
-  renderScatterChart,
-  renderRegressionLineChart,
-  renderResidualsChart,
-  renderHistogramChart,
-  renderCoefficientsBarChart
-} from './charts.js';
 import { initPredictionModule, updatePredictionModel } from './prediction.js';
 import { initCompareModule, updateCompareSelection } from './compare.js';
 import { initModelsModule, refreshModelsList } from './models.js';
@@ -96,8 +89,9 @@ export function navigateTo(targetView) {
   if (targetView === 'training') {
     renderTrainingView();
   }
-  if (targetView === 'analytics' && latestTrainResult) {
-    renderAnalyticsCharts(latestTrainResult);
+  if (targetView === 'analytics') {
+    renderAnalyticsCharts(latestTrainResult, S._fresh);
+    S._fresh = false;
   }
   if (window.PL && window.PL.ui) {
     window.PL.ui.renderRail(S, activePage);
@@ -149,58 +143,10 @@ function updateOverview(result, fresh = false) {
   }
 }
 
-function renderAnalyticsCharts(result) {
-  const emptyBox = document.getElementById('analytics-empty');
-  const contentBox = document.getElementById('analytics-content');
-
-  if (!result || !result.points || !result.points.actual || result.points.actual.length === 0) {
-    if (emptyBox) emptyBox.style.display = 'block';
-    if (contentBox) contentBox.style.display = 'none';
-    return;
-  }
-
-  if (emptyBox) emptyBox.style.display = 'none';
-  if (contentBox) contentBox.style.display = 'block';
-
-  // 1. Actual vs Predicted
-  renderScatterChart('chart-actual-vs-predicted', 'Actual vs. Predicted Target Values', result.points, 'Actual Test Values', 'Predicted Values');
-
-  // Subtext for sampling cap
-  const subtext = document.getElementById('chart-subtext-pts');
-  if (subtext) {
-    if (result.pointsShown < result.testRows) {
-      subtext.textContent = `Note: Displaying ${result.pointsShown} evenly sampled points out of ${result.testRows} test points for performance.`;
-    } else {
-      subtext.textContent = `Showing all ${result.testRows} test points.`;
-    }
-  }
-
-  // 2. Simple Linear Regression Line (only if simple model)
-  const cardSimple = document.getElementById('card-simple-line');
-  if (result.model === 'simple' && result.line && result.line.x && result.line.x.length > 0) {
-    if (cardSimple) cardSimple.style.display = 'block';
-    renderRegressionLineChart('chart-regression-line', result.line, result.points, result.features[0], result.target);
-  } else {
-    if (cardSimple) cardSimple.style.display = 'none';
-  }
-
-  // 3. Residuals plot
-  if (result.residuals && result.points && result.points.predicted) {
-    renderResidualsChart('chart-residuals', result.points.predicted, result.residuals);
-  }
-
-  // 4. Histogram
-  if (result.histogram && result.histogram.counts) {
-    renderHistogramChart('chart-histogram', result.histogram);
-  }
-
-  // 5. Standardized Coefficients (Multiple model only)
-  const cardCoefBar = document.getElementById('card-coef-bar');
-  if (result.model === 'multiple' && result.coefficients && result.coefficients.length > 0) {
-    if (cardCoefBar) cardCoefBar.style.display = 'block';
-    renderCoefficientsBarChart('chart-coefficients', result.coefficients);
-  } else {
-    if (cardCoefBar) cardCoefBar.style.display = 'none';
+function renderAnalyticsCharts(result, fresh = false) {
+  S.trained = result;
+  if (window.PL && window.PL.ui) {
+    window.PL.ui.renderAnalytics(S, fresh);
   }
 }
 
@@ -253,10 +199,25 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
       return;
     }
+    const keyErrBtn = e.target.closest('#keyErr');
+    if (keyErrBtn) {
+      const on = keyErrBtn.getAttribute('aria-pressed') !== 'true';
+      keyErrBtn.setAttribute('aria-pressed', String(on));
+      if (window.PL && window.PL.charts) {
+        window.PL.charts.setWhiskers(S._fitChart, on);
+      }
+      return;
+    }
     const navTrigger = e.target.closest('a[data-view]');
     if (navTrigger && !navTrigger.classList.contains('nav-link') && !navTrigger.classList.contains('brand')) {
       e.preventDefault();
       location.hash = `#${navTrigger.getAttribute('data-view')}`;
+    }
+  });
+
+  document.addEventListener('themechange', () => {
+    if (activePage === 'analytics' && S.trained && window.PL && window.PL.ui) {
+      window.PL.ui.renderAnalytics(S, false);
     }
   });
 
